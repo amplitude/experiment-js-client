@@ -32,7 +32,7 @@
     "@amplitude/analytics-types": "^2.11.0",
     "@amplitude/experiment-core": "^0.13.6",
     "@amplitude/experiment-js-client": "^1.24.0",
-    "dom-mutator": "git+ssh://git@github.com/amplitude/dom-mutator#f58871526413b2c266ce3fa0b0829d001d878111",
+    "dom-mutator": "git+ssh://git@github.com/amplitude/dom-mutator#3ee4f0b971d3e87a0eecb4227b5f56d6069e22e9",
     "rollup-plugin-license": "^3.6.0",
     "unfetch": "4.1.0"
   },
