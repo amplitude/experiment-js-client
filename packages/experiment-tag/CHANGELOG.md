@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.29.4](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-tag@0.29.3...@amplitude/experiment-tag@0.29.4) (2026-12-01)
+
+**Note:** Version bump only for package @amplitude/experiment-tag
+
+
+
+
+
 ## [0.29.3](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-tag@0.29.2...@amplitude/experiment-tag@0.29.3) (2026-10-13)
 
 **Note:** Version bump only for package @amplitude/experiment-tag
