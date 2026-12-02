@@ -272,6 +272,7 @@ export const computeInactiveReason = (
 
 export class DefaultWebExperimentClient implements WebExperimentClient {
   private readonly apiKey: string;
+  private readonly deploymentKey: string | undefined;
   private readonly initialFlags: [];
   private readonly config: WebExperimentConfig;
   private readonly globalScope: GlobalScope;
@@ -350,6 +351,7 @@ export class DefaultWebExperimentClient implements WebExperimentClient {
     }
     this.globalScope = globalScope;
     this.apiKey = apiKey;
+    this.deploymentKey = initConfigs.deploymentKey || undefined;
     this.initialFlags = JSON.parse(initConfigs.initialFlags);
     this.pageObjects = JSON.parse(initConfigs.pageObjects);
     this.behavioralTargetingRules = initConfigs.behavioralTargetingRules
@@ -360,7 +362,11 @@ export class DefaultWebExperimentClient implements WebExperimentClient {
 
     // Ahead of the hydration below, and of start()'s identity resolution — see
     // clearIfErasedElsewhere.
-    clearIfErasedElsewhere(this.apiKey, this.config.instanceName);
+    clearIfErasedElsewhere(
+      this.apiKey,
+      this.config.instanceName,
+      this.deploymentKey,
+    );
 
     // Initialize behavioral targeting infrastructure only if there are rules
     if (Object.keys(this.behavioralTargetingRules).length > 0) {
@@ -412,34 +418,42 @@ export class DefaultWebExperimentClient implements WebExperimentClient {
     const initialFlagsString = JSON.stringify(this.initialFlags);
 
     // initialize the experiment
-    this.experimentClient = Experiment.initialize(this.apiKey, {
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-      // @ts-ignore
-      internalInstanceNameSuffix: 'web',
-      // The SDK's own direct-to-device writers — DefaultUserProvider
-      // (landing_url/first_seen) and the unsent-exposure queue — sit below
-      // this tag's gated storage helpers, so they get the gate as a callback.
-      // Checked per call: a mid-session grant reopens persistence
-      // immediately, and when gating was never enabled this always allows.
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-      // @ts-ignore
-      internalPersistenceAllowed: () => !isConsentWithheld(),
-      initialFlags: initialFlagsString,
-      // timeout for fetching remote flags
-      fetchTimeoutMillis: 1000,
-      pollOnStart: false,
-      fetchOnStart: false,
-      automaticExposureTracking: false,
-      ...this.config,
-      // While consent is withheld, keep the amp-exp-* variant/flag caches in
-      // memory instead of sessionStorage. Chosen once, here: after a
-      // mid-session grant the cache stays in memory for this page and reverts
-      // to sessionStorage on the next load — fine for a cache that
-      // repopulates on every fetch.
-      ...(isConsentWithheld() && {
-        internalCacheStorage: new MemoryStorage(),
-      }),
-    });
+    this.experimentClient = Experiment.initialize(
+      this.deploymentKey ?? this.apiKey,
+      {
+        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+        // @ts-ignore
+        internalInstanceNameSuffix: 'web',
+        // The user provider's first_seen/landing_url storage is shared with this
+        // tag's identity seeding, so it uses the project API key.
+        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+        // @ts-ignore
+        internalUserProviderApiKey: this.apiKey,
+        // The SDK's own direct-to-device writers — DefaultUserProvider
+        // (landing_url/first_seen) and the unsent-exposure queue — sit below
+        // this tag's gated storage helpers, so they get the gate as a callback.
+        // Checked per call: a mid-session grant reopens persistence
+        // immediately, and when gating was never enabled this always allows.
+        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+        // @ts-ignore
+        internalPersistenceAllowed: () => !isConsentWithheld(),
+        initialFlags: initialFlagsString,
+        // timeout for fetching remote flags
+        fetchTimeoutMillis: 1000,
+        pollOnStart: false,
+        fetchOnStart: false,
+        automaticExposureTracking: false,
+        ...this.config,
+        // While consent is withheld, keep the amp-exp-* variant/flag caches in
+        // memory instead of sessionStorage. Chosen once, here: after a
+        // mid-session grant the cache stays in memory for this page and reverts
+        // to sessionStorage on the next load — fine for a cache that
+        // repopulates on every fetch.
+        ...(isConsentWithheld() && {
+          internalCacheStorage: new MemoryStorage(),
+        }),
+      },
+    );
     // Get all the locally available flag keys from the SDK.
     // Exclude flags promoted to remoteFlagKeys via the dependency loop above —
     // their remote dependencies must be fetched first or mutex/holdout bucketing

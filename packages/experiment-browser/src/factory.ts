@@ -78,7 +78,9 @@ const newExperimentClient = (
     ...config,
     userProvider: new DefaultUserProvider(
       config?.userProvider,
-      apiKey,
+      // Internal option set by experiment-tag: keeps the provider's storage on
+      // the project API key when a deployment key authenticates fetches.
+      (config?.['internalUserProviderApiKey'] as string | undefined) ?? apiKey,
       // Internal option set by experiment-tag: suppresses this provider's
       // web-storage reads/writes while cookie consent is withheld.
       config?.['internalPersistenceAllowed'],

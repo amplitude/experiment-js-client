@@ -121,7 +121,11 @@ export const initialize = (
       }
       consentGate.manager.seedFromConfig(configStatus ?? 'pending');
     }
-    armDenialCleanup(apiKey, effectiveConfig.instanceName);
+    armDenialCleanup(
+      apiKey,
+      effectiveConfig.instanceName,
+      initConfigs.deploymentKey,
+    );
     if (consentGate.manager.getStatus() === 'denied') {
       consentGate.deferredStart = { apiKey, initConfigs, config };
       // Drop denied-era events: clear anything already buffered (the plugin's
@@ -162,7 +166,7 @@ const launchClient = (
     // to startClient so it stays gated on isRedirecting — a redirect experiment
     // surfaced in preview mode must keep the overlay up while navigation is
     // in-flight, just like the normal path.
-    fetchLatestConfigs(apiKey, config.serverZone)
+    fetchLatestConfigs(initConfigs.deploymentKey || apiKey, config.serverZone)
       .then((previewState) => {
         const initialFlags = JSON.stringify(previewState.flags);
         const pageObjects = JSON.stringify(previewState.pageViewObjects);
@@ -175,6 +179,7 @@ const launchClient = (
             initialFlags,
             pageObjects,
             behavioralTargetingRules,
+            deploymentKey: initConfigs.deploymentKey,
           },
           config,
         );

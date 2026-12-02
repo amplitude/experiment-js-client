@@ -62,6 +62,27 @@ describe('getPersistedDataKeys', () => {
     expect(keys.localStorage).toContain(`EXP_${SLICE}`);
   });
 
+  it('names the browser SDK caches by both the deployment and project keys', () => {
+    const keys = getPersistedDataKeys(
+      API_KEY,
+      undefined,
+      'client-0123456789abcdef',
+    );
+
+    expect(keys.sessionStorage).toContain(
+      'amp-exp-$default_instance-web-abcdef',
+    );
+    expect(keys.sessionStorage).toContain(CACHE);
+    expect(keys.localStorage).toContain(`EXP_${SLICE}`);
+    expect(keys.cookies).toContain(`EXP_${SLICE}_identity`);
+  });
+
+  it('names the browser SDK caches by the apiKey when the deployment key is empty', () => {
+    expect(
+      getPersistedDataKeys(API_KEY, undefined, '').sessionStorage,
+    ).toContain(CACHE);
+  });
+
   it('slices the apiKey differently for the two key families', () => {
     const keys = getPersistedDataKeys(API_KEY);
 
@@ -124,6 +145,25 @@ describe('clearAllPersistedData', () => {
       expect(globalScope.localStorage.getItem(key)).toBeNull(),
     );
     keys.sessionStorage.forEach((key) =>
+      expect(globalScope.sessionStorage.getItem(key)).toBeNull(),
+    );
+  });
+
+  it('clears caches left by the project-key script when a deployment-key page sweeps', () => {
+    const cacheKeys = [CACHE, 'amp-exp-$default_instance-web-abcdef'].flatMap(
+      (namespace) => [
+        namespace,
+        `${namespace}-flags`,
+        `${namespace}-variants-options`,
+      ],
+    );
+    cacheKeys.forEach((key) =>
+      globalScope.sessionStorage.setItem(key, '"value"'),
+    );
+
+    clearAllPersistedData(API_KEY, undefined, 'client-0123456789abcdef');
+
+    cacheKeys.forEach((key) =>
       expect(globalScope.sessionStorage.getItem(key)).toBeNull(),
     );
   });
@@ -368,7 +408,7 @@ describe('denial cleanup wiring', () => {
     });
 
     expect(clearData).toHaveBeenCalledTimes(1);
-    expect(clearData).toHaveBeenCalledWith(API_KEY, undefined);
+    expect(clearData).toHaveBeenCalledWith(API_KEY, undefined, undefined);
   });
 
   // The sweep can only reach this origin. Without the marker, a sibling
@@ -416,7 +456,7 @@ describe('denial cleanup wiring', () => {
       consentOptions: { consentRequired: true, consentStatus: 'denied' },
     });
 
-    expect(clearData).toHaveBeenCalledWith(API_KEY, 'my-instance');
+    expect(clearData).toHaveBeenCalledWith(API_KEY, 'my-instance', undefined);
   });
 
   // The client merges window.experimentConfig over the initialize() argument, so
@@ -429,7 +469,11 @@ describe('denial cleanup wiring', () => {
       consentOptions: { consentRequired: true, consentStatus: 'denied' },
     });
 
-    expect(clearData).toHaveBeenCalledWith(API_KEY, 'window-instance');
+    expect(clearData).toHaveBeenCalledWith(
+      API_KEY,
+      'window-instance',
+      undefined,
+    );
   });
 
   it('prefers the window instance name over the initialize argument', () => {
@@ -440,7 +484,11 @@ describe('denial cleanup wiring', () => {
       consentOptions: { consentRequired: true, consentStatus: 'denied' },
     });
 
-    expect(clearData).toHaveBeenCalledWith(API_KEY, 'window-instance');
+    expect(clearData).toHaveBeenCalledWith(
+      API_KEY,
+      'window-instance',
+      undefined,
+    );
   });
 
   it.each<[string, WebExperimentConfig]>([

@@ -61,13 +61,19 @@ interface PersistedDataGroup {
 const getPersistedDataGroups = (
   apiKey: string,
   instanceName: string,
+  deploymentKey?: string,
 ): PersistedDataGroup[] => {
   const slice = apiKey.slice(0, 10);
   // Note the two apiKey slices differ — the `EXP_<slice>` family uses the
-  // first ten characters, experiment-browser's caches the last six.
-  const cacheNamespace = `amp-exp-${instanceName}-${WEB_INSTANCE_SUFFIX}-${apiKey.slice(
-    -6,
-  )}`;
+  // first ten characters, experiment-browser's caches the last six. The caches
+  // are keyed by the deployment key when one authenticates fetches; the
+  // project-keyed ones stay in the sweep for a tab that loaded the
+  // project-key script first.
+  const cacheNamespaces = [
+    ...new Set([apiKey.slice(-6), (deploymentKey || apiKey).slice(-6)]),
+  ].map(
+    (keySlice) => `amp-exp-${instanceName}-${WEB_INSTANCE_SUFFIX}-${keySlice}`,
+  );
   return [
     {
       // Per-origin localStorage seed + cross-subdomain root-domain cookie.
@@ -107,11 +113,11 @@ const getPersistedDataGroups = (
     },
     {
       feature: 'experiment-browser variant/flag caches',
-      sessionStorage: [
-        cacheNamespace,
-        `${cacheNamespace}-flags`,
-        `${cacheNamespace}-variants-options`,
-      ],
+      sessionStorage: cacheNamespaces.flatMap((namespace) => [
+        namespace,
+        `${namespace}-flags`,
+        `${namespace}-variants-options`,
+      ]),
     },
     {
       // Namespaced by the bare instanceName, so shared with any non-web
@@ -140,8 +146,9 @@ const getPersistedDataGroups = (
 export const getPersistedDataKeys = (
   apiKey: string,
   instanceName: string = DEFAULT_INSTANCE_NAME,
+  deploymentKey?: string,
 ): PersistedDataKeys => {
-  const groups = getPersistedDataGroups(apiKey, instanceName);
+  const groups = getPersistedDataGroups(apiKey, instanceName, deploymentKey);
   return {
     localStorage: groups.flatMap((group) => group.localStorage ?? []),
     sessionStorage: groups.flatMap((group) => group.sessionStorage ?? []),
@@ -165,8 +172,9 @@ export const getPersistedDataKeys = (
 export const clearAllPersistedData = (
   apiKey: string,
   instanceName?: string,
+  deploymentKey?: string,
 ): void => {
-  const keys = getPersistedDataKeys(apiKey, instanceName);
+  const keys = getPersistedDataKeys(apiKey, instanceName, deploymentKey);
 
   for (const key of keys.localStorage) {
     removeStorageItem('localStorage', key);
@@ -220,10 +228,11 @@ export const markIdentityErased = (apiKey: string): void => {
 export const clearIfErasedElsewhere = (
   apiKey: string,
   instanceName?: string,
+  deploymentKey?: string,
 ): void => {
   if (readRawCookie(erasureMarkerKey(apiKey)) === undefined) return;
   if (readRawCookie(identityCookieKey(apiKey)) !== undefined) return;
-  clearAllPersistedData(apiKey, instanceName);
+  clearAllPersistedData(apiKey, instanceName, deploymentKey);
 };
 
 /**
@@ -238,13 +247,14 @@ export const clearIfErasedElsewhere = (
 export const armDenialCleanup = (
   apiKey: string,
   instanceName?: string,
+  deploymentKey?: string,
 ): void => {
   if (consentGate.cleanupArmedManager === consentGate.manager) {
     return;
   }
   consentGate.cleanupArmedManager = consentGate.manager;
   const clearData = () => {
-    clearAllPersistedData(apiKey, instanceName);
+    clearAllPersistedData(apiKey, instanceName, deploymentKey);
     // The sweep is origin-local; the marker is what crosses subdomains.
     markIdentityErased(apiKey);
   };
