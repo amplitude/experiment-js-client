@@ -66,10 +66,14 @@ const getPersistedDataGroups = (
   const slice = apiKey.slice(0, 10);
   // Note the two apiKey slices differ — the `EXP_<slice>` family uses the
   // first ten characters, experiment-browser's caches the last six. The caches
-  // are keyed by the deployment key when one authenticates fetches.
-  const cacheNamespace = `amp-exp-${instanceName}-${WEB_INSTANCE_SUFFIX}-${(
-    deploymentKey || apiKey
-  ).slice(-6)}`;
+  // are keyed by the deployment key when one authenticates fetches; the
+  // project-keyed ones stay in the sweep for a tab that loaded the
+  // project-key script first.
+  const cacheNamespaces = [
+    ...new Set([apiKey.slice(-6), (deploymentKey || apiKey).slice(-6)]),
+  ].map(
+    (keySlice) => `amp-exp-${instanceName}-${WEB_INSTANCE_SUFFIX}-${keySlice}`,
+  );
   return [
     {
       // Per-origin localStorage seed + cross-subdomain root-domain cookie.
@@ -109,11 +113,11 @@ const getPersistedDataGroups = (
     },
     {
       feature: 'experiment-browser variant/flag caches',
-      sessionStorage: [
-        cacheNamespace,
-        `${cacheNamespace}-flags`,
-        `${cacheNamespace}-variants-options`,
-      ],
+      sessionStorage: cacheNamespaces.flatMap((namespace) => [
+        namespace,
+        `${namespace}-flags`,
+        `${namespace}-variants-options`,
+      ]),
     },
     {
       // Namespaced by the bare instanceName, so shared with any non-web

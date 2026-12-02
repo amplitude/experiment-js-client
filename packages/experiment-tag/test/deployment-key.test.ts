@@ -1,13 +1,14 @@
 import * as experimentCore from '@amplitude/experiment-core';
 import { Experiment } from '@amplitude/experiment-js-client';
+
+import { createMockGlobal, setupGlobalObservers } from './util/mocks';
+
 import { consentGate } from 'src/consent/consent-gate';
 import { DefaultWebExperimentClient } from 'src/experiment';
 import { initialize } from 'src/index';
 import { HttpClient } from 'src/preview/http';
 import * as antiFlickerUtils from 'src/util/anti-flicker';
 import * as urlUtils from 'src/util/url';
-
-import { createMockGlobal, setupGlobalObservers } from './util/mocks';
 
 jest.mock('src/util/messenger', () => ({
   WindowMessenger: { setup: jest.fn() },

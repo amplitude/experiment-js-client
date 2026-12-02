@@ -62,7 +62,7 @@ describe('getPersistedDataKeys', () => {
     expect(keys.localStorage).toContain(`EXP_${SLICE}`);
   });
 
-  it('names only the browser SDK caches by the deployment key', () => {
+  it('names the browser SDK caches by both the deployment and project keys', () => {
     const keys = getPersistedDataKeys(
       API_KEY,
       undefined,
@@ -72,7 +72,7 @@ describe('getPersistedDataKeys', () => {
     expect(keys.sessionStorage).toContain(
       'amp-exp-$default_instance-web-abcdef',
     );
-    expect(keys.sessionStorage).not.toContain(CACHE);
+    expect(keys.sessionStorage).toContain(CACHE);
     expect(keys.localStorage).toContain(`EXP_${SLICE}`);
     expect(keys.cookies).toContain(`EXP_${SLICE}_identity`);
   });
@@ -145,6 +145,25 @@ describe('clearAllPersistedData', () => {
       expect(globalScope.localStorage.getItem(key)).toBeNull(),
     );
     keys.sessionStorage.forEach((key) =>
+      expect(globalScope.sessionStorage.getItem(key)).toBeNull(),
+    );
+  });
+
+  it('clears caches left by the project-key script when a deployment-key page sweeps', () => {
+    const cacheKeys = [CACHE, 'amp-exp-$default_instance-web-abcdef'].flatMap(
+      (namespace) => [
+        namespace,
+        `${namespace}-flags`,
+        `${namespace}-variants-options`,
+      ],
+    );
+    cacheKeys.forEach((key) =>
+      globalScope.sessionStorage.setItem(key, '"value"'),
+    );
+
+    clearAllPersistedData(API_KEY, undefined, 'client-0123456789abcdef');
+
+    cacheKeys.forEach((key) =>
       expect(globalScope.sessionStorage.getItem(key)).toBeNull(),
     );
   });
