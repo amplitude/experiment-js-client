@@ -250,4 +250,10 @@ export type InitConfigs = {
   initialFlags: string;
   pageObjects: string;
   behavioralTargetingRules?: string;
+  /**
+   * Client deployment key the script was served for. Remote flag fetches
+   * authenticate with it instead of the project API key, which still keys
+   * identity, analytics, redirect, and behavioral targeting state.
+   */
+  deploymentKey?: string;
 };
