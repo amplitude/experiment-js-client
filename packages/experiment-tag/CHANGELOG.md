@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.30.0](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-tag@0.29.4...@amplitude/experiment-tag@0.30.0) (2026-12-02)
+
+
+### Features
+
+* allow separate deployment key param ([#386](https://github.com/amplitude/experiment-js-client/issues/386)) ([3fcfd83](https://github.com/amplitude/experiment-js-client/commit/3fcfd830c05a5dd9c30662db7cc093f7e8afe77d))
+
+
+
+
+
 ## [0.29.4](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-tag@0.29.3...@amplitude/experiment-tag@0.29.4) (2026-12-01)
 
 **Note:** Version bump only for package @amplitude/experiment-tag
