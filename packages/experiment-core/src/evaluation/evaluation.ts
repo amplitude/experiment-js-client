@@ -528,9 +528,14 @@ export class EvaluationEngine {
   }
 
   private matchesRegex(propValue: string, filterValues: string[]): boolean {
-    return filterValues.some((filterValue) =>
-      Boolean(new RegExp(filterValue).exec(propValue)),
-    );
+    return filterValues.some((filterValue) => {
+      try {
+        return Boolean(new RegExp(filterValue).exec(propValue));
+      } catch {
+        // Invalid regex, skip
+        return false;
+      }
+    });
   }
 
   private containsNone(filterValues: string[]): boolean {

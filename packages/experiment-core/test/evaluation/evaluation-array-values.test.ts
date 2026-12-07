@@ -118,3 +118,11 @@ test('leading whitespace not parsed as array', () => {
 test('leading whitespace not parsed as array (set)', () => {
   assertNoMatch(' ["a"]', EvaluationOperator.SET_CONTAINS, ['a']);
 });
+
+test('invalid regex pattern is skipped', () => {
+  assertNoMatch('hello', EvaluationOperator.REGEX_MATCH, ['(']);
+});
+
+test('valid regex pattern after invalid pattern still matches', () => {
+  assertMatch('hello', EvaluationOperator.REGEX_MATCH, ['(', '^hel']);
+});
