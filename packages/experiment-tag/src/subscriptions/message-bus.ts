@@ -1,3 +1,5 @@
+import { DebugRecorder } from '../util/debug-recorder';
+
 export interface AnalyticsEvent {
   event: string;
   properties: Record<string, unknown>;
@@ -36,6 +38,16 @@ interface SubscriberGroup<T extends MessageType> {
   subscribers: Subscriber<T>[];
   callback?: (payload: MessagePayloads[T]) => void;
 }
+
+const recordSubscriberError = (
+  messageType: MessageType,
+  error: unknown,
+): void => {
+  DebugRecorder.push(
+    'subscriber_error',
+    `type=${messageType}, error=${String((error as Error)?.message || error)}`,
+  );
+};
 
 export class MessageBus {
   private messageToSubscriberGroup: Map<MessageType, SubscriberGroup<any>>;
@@ -94,9 +106,17 @@ export class MessageBus {
     payload = payload || ({} as MessagePayloads[T]);
 
     entry.subscribers.forEach((subscriber) => {
-      subscriber.callback(payload);
+      try {
+        subscriber.callback(payload);
+      } catch (e) {
+        recordSubscriberError(messageType, e);
+      }
     });
-    this.subscriberGroupCallback.get(messageType)?.(payload);
+    try {
+      this.subscriberGroupCallback.get(messageType)?.(payload);
+    } catch (e) {
+      recordSubscriberError(messageType, e);
+    }
   }
 
   unsubscribeAll(): void {
