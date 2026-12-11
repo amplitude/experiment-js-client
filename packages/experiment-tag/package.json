@@ -1,6 +1,6 @@
 {
   "name": "@amplitude/experiment-tag",
-  "version": "0.30.0",
+  "version": "0.30.1",
   "description": "Amplitude Experiment Javascript Snippet",
   "author": "Amplitude",
   "homepage": "https://github.com/amplitude/experiment-js-client",
@@ -30,8 +30,8 @@
     "@amplitude/analytics-connector": "^1.7.0",
     "@amplitude/analytics-core": "^2.21.0",
     "@amplitude/analytics-types": "^2.11.0",
-    "@amplitude/experiment-core": "^0.13.6",
-    "@amplitude/experiment-js-client": "^1.25.0",
+    "@amplitude/experiment-core": "^0.13.7",
+    "@amplitude/experiment-js-client": "^1.25.1",
     "dom-mutator": "git+ssh://git@github.com/amplitude/dom-mutator#3ee4f0b971d3e87a0eecb4227b5f56d6069e22e9",
     "rollup-plugin-license": "^3.6.0",
     "unfetch": "4.1.0"

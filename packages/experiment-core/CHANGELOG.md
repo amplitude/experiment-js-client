@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.13.7](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-core@0.13.6...@amplitude/experiment-core@0.13.7) (2026-12-11)
+
+
+### Bug Fixes
+
+* isolate targeting failures from SPA navigation ([#392](https://github.com/amplitude/experiment-js-client/issues/392)) ([5fae237](https://github.com/amplitude/experiment-js-client/commit/5fae2378b82e977be755b39377485d736774d902))
+
+
+
+
+
 ## [0.13.6](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-core@0.13.5...@amplitude/experiment-core@0.13.6) (2026-09-10)
 
 **Note:** Version bump only for package @amplitude/experiment-core
