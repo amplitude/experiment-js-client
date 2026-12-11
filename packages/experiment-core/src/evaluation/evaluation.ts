@@ -414,9 +414,14 @@ export class EvaluationEngine {
             this.versionComparator(propValue, op, filterValue),
         );
       case EvaluationOperator.REGEX_MATCH:
-        return this.matchesRegex(propValue, filterValues);
+        return filterValues.some((pattern) =>
+          this.matchesRegex(propValue, pattern),
+        );
       case EvaluationOperator.REGEX_DOES_NOT_MATCH:
-        return !this.matchesRegex(propValue, filterValues);
+        // An invalid exclusion is not evidence that the value is safe to include.
+        return filterValues.every(
+          (pattern) => this.matchesRegex(propValue, pattern) === false,
+        );
       default:
         return false;
     }
@@ -527,10 +532,15 @@ export class EvaluationEngine {
     }
   }
 
-  private matchesRegex(propValue: string, filterValues: string[]): boolean {
-    return filterValues.some((filterValue) =>
-      Boolean(new RegExp(filterValue).exec(propValue)),
-    );
+  private matchesRegex(
+    propValue: string,
+    pattern: string,
+  ): boolean | undefined {
+    try {
+      return new RegExp(pattern).test(propValue);
+    } catch {
+      return undefined;
+    }
   }
 
   private containsNone(filterValues: string[]): boolean {
