@@ -11,6 +11,7 @@ import { createMockGlobal, setupGlobalObservers } from './util/mocks';
 
 import { DefaultWebExperimentClient } from 'src/experiment';
 import * as antiFlickerUtils from 'src/util/anti-flicker';
+import { DebugRecorder } from 'src/util/debug-recorder';
 import * as uuid from 'src/util/uuid';
 
 // Tests run in jsdom so safeGlobal is always defined.
@@ -1084,6 +1085,98 @@ describe('initializeExperiment', () => {
       expect(warnSpy).not.toHaveBeenCalled();
     } finally {
       warnSpy.mockRestore();
+    }
+  });
+
+  test('invalid targeting cannot block startup or activate an excluded page', async () => {
+    const excluded = createPageObject('A', 'url_change', undefined, 'test.com');
+    excluded.A.conditions?.[0].push({
+      op: 'regex does not match',
+      selector: ['context', 'page', 'url'],
+      values: ['('],
+    });
+    const client = DefaultWebExperimentClient.getInstance(stringify(apiKey), {
+      initialFlags: '[]',
+      pageObjects: JSON.stringify({
+        excluded,
+        invalid: createPageObject('B', 'url_change', undefined, '('),
+        valid: createPageObject('C', 'url_change', undefined, '/offers'),
+      }),
+    });
+
+    await client.start();
+    expect(client.getActivePages()).toEqual({});
+    mockGlobal.history.pushState({}, '', '/offers');
+    expect(Object.keys(client.getActivePages())).toEqual(['valid']);
+  });
+
+  test.each(['pushState', 'replaceState'])(
+    'SPA %s clears a failing page and continues navigation',
+    async (method) => {
+      mockGlobal.history.replaceState.mockImplementation(
+        mockGlobal.history.pushState.getMockImplementation(),
+      );
+      const client = DefaultWebExperimentClient.getInstance(stringify(apiKey), {
+        initialFlags: '[]',
+        pageObjects: JSON.stringify({
+          ...DEFAULT_PAGE_OBJECTS,
+          next: createPageObject('B', 'url_change', undefined, '/next'),
+        }),
+      });
+      await client.start();
+      expect(Object.keys(client.getActivePages())).toEqual(['test']);
+
+      const evaluate = jest
+        .spyOn(experimentCore.EvaluationEngine.prototype, 'evaluateConditions')
+        .mockImplementationOnce(() => {
+          throw new Error('page evaluation failed');
+        });
+      try {
+        const previous = mockGlobal.location.href;
+        mockGlobal.history[method]({}, '', '/next');
+        expect(mockGlobal.location.href).toBe('http://test.com/next');
+        expect(mockGlobal.webExperiment.previousUrl).toBe(previous);
+        expect(Object.keys(client.getActivePages())).toEqual(['next']);
+      } finally {
+        evaluate.mockRestore();
+      }
+    },
+  );
+
+  test('native history errors still reach the host application', async () => {
+    const error = new DOMException('Invalid state', 'DataCloneError');
+    mockGlobal.history.pushState.mockImplementationOnce(() => {
+      throw error;
+    });
+    const client = DefaultWebExperimentClient.getInstance(stringify(apiKey), {
+      initialFlags: '[]',
+      pageObjects: '{}',
+    });
+    await client.start();
+
+    expect(() => mockGlobal.history.pushState({}, '', '/next')).toThrow(error);
+  });
+
+  test('a rejected variant update is reported without stopping later updates', async () => {
+    const client = DefaultWebExperimentClient.getInstance(stringify(apiKey), {
+      initialFlags: '[]',
+      pageObjects: JSON.stringify(DEFAULT_PAGE_OBJECTS),
+    });
+    await client.start();
+    const record = jest.spyOn(DebugRecorder, 'push');
+    const apply = jest
+      .spyOn(client, 'applyVariants')
+      .mockRejectedValueOnce(new Error('variant update failed'));
+    try {
+      mockGlobal.history.pushState({}, '', '/first');
+      await flushAsyncWork();
+      expect(record).toHaveBeenCalledWith('subscriber_error', 'url_change');
+      mockGlobal.history.pushState({}, '', '/second');
+      await flushAsyncWork();
+      expect(apply).toHaveBeenCalledTimes(2);
+    } finally {
+      apply.mockRestore();
+      record.mockRestore();
     }
   });
 

@@ -355,12 +355,17 @@ export class SubscriptionManager {
         this.messageBus.subscribe(page.trigger_type, (payload) => {
           const wasActive =
             !!this.webExperimentClient.getActivePages()[experiment]?.[page.id];
-          const isActive = this.isPageObjectActive(page, payload);
-          this.webExperimentClient.updateActivePages(
-            experiment,
-            page,
-            isActive,
-          );
+          let isActive = false;
+          try {
+            isActive = this.isPageObjectActive(page, payload);
+          } finally {
+            // Never carry an active page across navigation if evaluation throws.
+            this.webExperimentClient.updateActivePages(
+              experiment,
+              page,
+              isActive,
+            );
+          }
           if (isActive && !wasActive) {
             DebugRecorder.push(
               'trigger_fired',
@@ -488,7 +493,7 @@ export class SubscriptionManager {
               ),
             );
           }
-        })();
+        })().catch(() => DebugRecorder.push('subscriber_error', triggerType));
       });
     }
   };

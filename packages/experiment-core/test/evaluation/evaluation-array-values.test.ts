@@ -118,3 +118,16 @@ test('leading whitespace not parsed as array', () => {
 test('leading whitespace not parsed as array (set)', () => {
   assertNoMatch(' ["a"]', EvaluationOperator.SET_CONTAINS, ['a']);
 });
+
+test('invalid regexes cannot match but do not suppress valid alternatives', () => {
+  assertNoMatch('hello', EvaluationOperator.REGEX_MATCH, ['(']);
+  assertMatch('hello', EvaluationOperator.REGEX_MATCH, ['(', '^hel']);
+});
+
+test('regex exclusions require every pattern to compile and miss', () => {
+  const op = EvaluationOperator.REGEX_DOES_NOT_MATCH;
+  assertNoMatch('hello', op, ['(']);
+  assertNoMatch('hello', op, ['^world', '(']);
+  assertNoMatch('hello', op, ['^world', '^hel']);
+  assertMatch('hello', op, ['^world', '^bye']);
+});
