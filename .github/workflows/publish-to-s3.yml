@@ -67,27 +67,31 @@ jobs:
 
       - name: Get branch name
         id: branch-name
+        env:
+          BRANCH_NAME: ${{ github.ref_name }}
         run: |
-          BRANCH_NAME="${{ github.ref_name }}"
           if [[ "$BRANCH_NAME" == "main" ]]; then
-            echo "branch_name_safe=" >> $GITHUB_OUTPUT
+            echo "branch_name_safe=" >> "$GITHUB_OUTPUT"
           else
             # Strip "web/" prefix if present
             BRANCH_NAME_WITHOUT_PREFIX=${BRANCH_NAME#web/}
             # Replace remaining slashes with hyphens
-            BRANCH_NAME_SAFE=$(echo "$BRANCH_NAME_WITHOUT_PREFIX" | sed 's/\//-/g')
-            echo "branch_name_safe=$BRANCH_NAME_SAFE" >> $GITHUB_OUTPUT
+            printf 'branch_name_safe=%s\n' "${BRANCH_NAME_WITHOUT_PREFIX//\//-}" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Determine packages to upload
         id: packages-to-upload
+        env:
+          INCLUDE_TAG: ${{ inputs.includeTag }}
+          INCLUDE_SEGMENT_PLUGIN: ${{ inputs.includeSegmentPlugin }}
+          INCLUDE_CHROME_EXTENSION: ${{ inputs.includeChromeExtension }}
         run: |
           PACKAGES=""
-          if [[ "${{ github.event.inputs.includeTag }}" == "true" ]]; then
+          if [[ "$INCLUDE_TAG" == "true" ]]; then
             PACKAGES="tag"
           fi
           
-          if [[ "${{ github.event.inputs.includeSegmentPlugin }}" == "true" ]]; then
+          if [[ "$INCLUDE_SEGMENT_PLUGIN" == "true" ]]; then
             if [[ -n "$PACKAGES" ]]; then
               PACKAGES="$PACKAGES,segment-plugin"
             else
@@ -95,7 +99,7 @@ jobs:
             fi
           fi
 
-          if [[ "${{ github.event.inputs.includeChromeExtension }}" == "true" ]]; then
+          if [[ "$INCLUDE_CHROME_EXTENSION" == "true" ]]; then
             if [[ -n "$PACKAGES" ]]; then
               PACKAGES="$PACKAGES,chrome-extension"
             else
@@ -108,7 +112,7 @@ jobs:
             exit 1
           fi
           
-          echo "packages=$PACKAGES" >> $GITHUB_OUTPUT
+          echo "packages=$PACKAGES" >> "$GITHUB_OUTPUT"
 
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@5fd3084fc36e372ff1fff382a39b10d03659f355 # v2
