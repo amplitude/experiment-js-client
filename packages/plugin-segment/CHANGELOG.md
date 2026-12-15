@@ -3,6 +3,108 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.3.22](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-plugin-segment@0.3.21...@amplitude/experiment-plugin-segment@0.3.22) (2026-12-11)
+
+**Note:** Version bump only for package @amplitude/experiment-plugin-segment
+
+
+
+
+
+## [0.3.21](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-plugin-segment@0.3.20...@amplitude/experiment-plugin-segment@0.3.21) (2026-12-02)
+
+**Note:** Version bump only for package @amplitude/experiment-plugin-segment
+
+
+
+
+
+## [0.3.20](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-plugin-segment@0.3.19...@amplitude/experiment-plugin-segment@0.3.20) (2026-10-13)
+
+**Note:** Version bump only for package @amplitude/experiment-plugin-segment
+
+
+
+
+
+## [0.3.19](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-plugin-segment@0.3.18...@amplitude/experiment-plugin-segment@0.3.19) (2026-09-10)
+
+**Note:** Version bump only for package @amplitude/experiment-plugin-segment
+
+
+
+
+
+## [0.3.18](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-plugin-segment@0.3.17...@amplitude/experiment-plugin-segment@0.3.18) (2026-08-24)
+
+**Note:** Version bump only for package @amplitude/experiment-plugin-segment
+
+
+
+
+
+## [0.3.17](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-plugin-segment@0.3.16...@amplitude/experiment-plugin-segment@0.3.17) (2026-08-19)
+
+
+### Bug Fixes
+
+* upgrade target to es6 ([#367](https://github.com/amplitude/experiment-js-client/issues/367)) ([cd04e86](https://github.com/amplitude/experiment-js-client/commit/cd04e86d4d3678be16c990132164d34a3cd89d53))
+
+
+
+
+
+## [0.3.16](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-plugin-segment@0.3.15...@amplitude/experiment-plugin-segment@0.3.16) (2026-08-11)
+
+**Note:** Version bump only for package @amplitude/experiment-plugin-segment
+
+
+
+
+
+## [0.3.15](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-plugin-segment@0.3.14...@amplitude/experiment-plugin-segment@0.3.15) (2026-07-29)
+
+**Note:** Version bump only for package @amplitude/experiment-plugin-segment
+
+
+
+
+
+## [0.3.14](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-plugin-segment@0.3.13...@amplitude/experiment-plugin-segment@0.3.14) (2026-07-06)
+
+**Note:** Version bump only for package @amplitude/experiment-plugin-segment
+
+
+
+
+
+## [0.3.13](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-plugin-segment@0.3.12...@amplitude/experiment-plugin-segment@0.3.13) (2026-06-29)
+
+
+### Bug Fixes
+
+* harden safeGlobal consumers and SSR location access ([#311](https://github.com/amplitude/experiment-js-client/issues/311)) ([1f55cc1](https://github.com/amplitude/experiment-js-client/commit/1f55cc12c2e0dd0f3f5405857cd19859af99c634)), closes [#253](https://github.com/amplitude/experiment-js-client/issues/253) [#256](https://github.com/amplitude/experiment-js-client/issues/256)
+
+
+
+
+
+## [0.3.12](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-plugin-segment@0.3.11...@amplitude/experiment-plugin-segment@0.3.12) (2026-04-28)
+
+**Note:** Version bump only for package @amplitude/experiment-plugin-segment
+
+
+
+
+
+## [0.3.11](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-plugin-segment@0.3.10...@amplitude/experiment-plugin-segment@0.3.11) (2026-04-10)
+
+**Note:** Version bump only for package @amplitude/experiment-plugin-segment
+
+
+
+
+
 ## [0.3.10](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-plugin-segment@0.3.9...@amplitude/experiment-plugin-segment@0.3.10) (2026-03-26)
 
 **Note:** Version bump only for package @amplitude/experiment-plugin-segment

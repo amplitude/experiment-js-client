@@ -1,5 +1,9 @@
+import type { GlobalScope } from '@amplitude/experiment-core';
+
+import { cspSafeStyleSheet } from './csp-safe-stylesheet';
+
 const MOBILE_MODE_SESSION_KEY = 'amp-visual-editor-mobile-mode';
-const DEVICE_IFRAME_ID = 'amp-device-iframe';
+export const DEVICE_IFRAME_ID = 'amp-device-iframe';
 const DEVICE_CONTAINER_ID = 'amp-overlay-device-iframe-container';
 const OVERLAY_HOST_ID = 'overlay-shadow-host';
 
@@ -28,7 +32,7 @@ export function getDeviceIframe(): HTMLIFrameElement | null {
  * customer site lives inside a same-origin iframe; otherwise it is the
  * top-level document.
  */
-export function getCustomerDocument(globalScope: typeof globalThis): Document {
+export function getCustomerDocument(globalScope: GlobalScope): Document {
   if (isMobileModeActive()) {
     return getDeviceIframe()?.contentDocument ?? globalScope.document;
   }
@@ -41,22 +45,22 @@ export function getCustomerDocument(globalScope: typeof globalThis): Document {
  * top-level window.
  */
 export const getCustomerWindow = (
-  globalScope: typeof globalThis,
-): Window & typeof globalThis => {
+  globalScope: GlobalScope,
+): Window & GlobalScope => {
   if (isMobileModeActive()) {
     return (
-      (getDeviceIframe()?.contentWindow as Window & typeof globalThis) ??
-      (globalScope as Window & typeof globalThis)
+      (getDeviceIframe()?.contentWindow as Window & GlobalScope) ??
+      (globalScope as Window & GlobalScope)
     );
   }
-  return globalScope as Window & typeof globalThis;
+  return globalScope as Window & GlobalScope;
 };
 
 /**
  * Syncs the iframe URL to the top-level URL bar. The wrapped replaceState
  * also triggers the SDK's url_change pipeline.
  */
-function syncIframeUrl(globalScope: typeof globalThis, iframeWindow: Window) {
+function syncIframeUrl(globalScope: GlobalScope, iframeWindow: Window) {
   const iframeHref = iframeWindow.location.href;
   if (iframeHref && iframeHref !== globalScope.location.href) {
     globalScope.history.replaceState(globalScope.history.state, '', iframeHref);
@@ -66,10 +70,7 @@ function syncIframeUrl(globalScope: typeof globalThis, iframeWindow: Window) {
 /**
  * Patches iframe history methods and popstate to mirror SPA navigations.
  */
-function observeIframeSpaNav(
-  globalScope: typeof globalThis,
-  iframeWindow: Window,
-) {
+function observeIframeSpaNav(globalScope: GlobalScope, iframeWindow: Window) {
   const iframeHistory = iframeWindow.history;
 
   const wrap = (original: typeof iframeHistory.pushState) =>
@@ -97,24 +98,29 @@ function observeIframeSpaNav(
  * Replaces the page DOM with a shell container that loads the customer site
  * in a same-origin iframe.
  *
- * We avoid deferring to window.load or DOMContentLoaded because third-party
- * scripts (e.g. Cloudflare Rocket Loader) proxy those events and can suppress
- * our listeners. Instead we check for document.body directly and fall back to
- * requestAnimationFrame polling if it doesn't exist yet.
+ * Waits for document.readyState === 'complete' before modifying the DOM so
+ * that SSR frameworks (e.g. Next.js) can finish hydration first. Uses
+ * requestAnimationFrame polling instead of window.addEventListener('load')
+ * because third-party scripts can proxy addEventListener and suppress load
+ * handlers. Polling readyState directly is not affected by such proxies.
+ *
+ * Returns a Promise that resolves after the shell is built. In mobile mode,
+ * the overlay script should be loaded after awaiting this promise to
+ * guarantee it renders into the already-built shell rather than racing with
+ * DOM restructuring.
  */
-export function buildShell(globalScope: typeof globalThis): void {
+export function buildShell(globalScope: GlobalScope): Promise<void> {
   const doc = globalScope.document;
 
   const run = () => {
-    // Inject a CSS rule that hides any direct children of <body> except the
-    // device-iframe container and the overlay host. This prevents third-party
-    // scripts from rendering visible elements in the shell.
-    const shellGuard = doc.createElement('style');
-    shellGuard.setAttribute('data-amp-shell-guard', '');
-    shellGuard.textContent =
-      `body > *:not(#${DEVICE_CONTAINER_ID}):not(#${OVERLAY_HOST_ID}) ` +
-      `{ display: none !important; }`;
-    doc.head.appendChild(shellGuard);
+    // Adopt a CSS rule that hides any direct children of <body> except the
+    // device-iframe container and the overlay host. CSP-safe via constructable
+    // stylesheet — the inline <style> form would be blocked on customer pages
+    // with strict style-src CSPs.
+    cspSafeStyleSheet(
+      doc,
+      `body > *:not(#${DEVICE_CONTAINER_ID}):not(#${OVERLAY_HOST_ID}) { display: none !important; }`,
+    );
 
     while (doc.body.firstChild) {
       doc.body.removeChild(doc.body.firstChild);
@@ -128,8 +134,8 @@ export function buildShell(globalScope: typeof globalThis): void {
       display: flex;
       align-items: center;
       justify-content: center;
-      background-color: #fff;
-      background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAABZSURBVHgB7dG7DYBADANQJxexAiXSTXw9uyExBih34SOxQhr83Li2ASIiIiIiIpo7QbLW1tms1zijq9puSDaGLxhhuBPaqyKZTFK+/r6AZOJlg8shqv5ccAGZWRnaKiSy9QAAAABJRU5ErkJggg==");
+      background: #fdfdfd radial-gradient(rgba(0, 23, 253, 0.5) 1px, transparent 1px);
+      background-size: 32px 32px;
     `;
 
     const container = doc.createElement('div');
@@ -171,16 +177,20 @@ export function buildShell(globalScope: typeof globalThis): void {
     doc.body.appendChild(container);
   };
 
-  if (doc.body) {
-    run();
-  } else {
-    const waitForBody = () => {
-      if (doc.body) {
-        run();
-      } else {
-        globalScope.requestAnimationFrame(waitForBody);
-      }
-    };
-    globalScope.requestAnimationFrame(waitForBody);
-  }
+  return new Promise<void>((resolve) => {
+    if (doc.readyState === 'complete' && doc.body) {
+      run();
+      resolve();
+    } else {
+      const waitUntilReady = () => {
+        if (doc.readyState === 'complete' && doc.body) {
+          run();
+          resolve();
+        } else {
+          globalScope.requestAnimationFrame(waitUntilReady);
+        }
+      };
+      globalScope.requestAnimationFrame(waitUntilReady);
+    }
+  });
 }

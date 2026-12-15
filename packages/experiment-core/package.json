@@ -1,6 +1,6 @@
 {
   "name": "@amplitude/experiment-core",
-  "version": "0.12.0",
+  "version": "0.13.7",
   "private": false,
   "description": "Amplitude Experiment evaluation JavaScript implementation.",
   "keywords": [
@@ -13,7 +13,7 @@
   "license": "MIT",
   "main": "dist/experiment-core.umd.js",
   "module": "dist/experiment-core.esm.js",
-  "es2015": "dist/experiment-core.es2015.js",
+  "es2015": "dist/experiment-core.esm.js",
   "types": "dist/types/src/index.d.ts",
   "publishConfig": {
     "access": "public"
@@ -26,7 +26,7 @@
   "scripts": {
     "build": "rm -rf dist && rollup -c",
     "clean": "rimraf node_modules dist",
-    "lint": "eslint . --ignore-path ../../.eslintignore && prettier -c . --ignore-path ../../.prettierignore",
+    "lint": "cd ../.. && eslint packages/experiment-core --ignore-path .eslintignore && prettier -c packages/experiment-core --ignore-path .prettierignore",
     "test": "jest",
     "prepublish": "yarn build"
   },

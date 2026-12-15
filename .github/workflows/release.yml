@@ -7,14 +7,26 @@ on:
         description: 'Do a dry run to preview instead of a real release'
         required: true
         default: 'true'
+      publishRef:
+        description:
+          'Recovery: republish packages already tagged at this commit SHA (skips
+          the version bump). Leave blank for a normal release. Honors dryRun:
+          dryRun=true previews the tagged versions, dryRun=false publishes them.'
+        required: false
+        default: ''
 
 jobs:
   authorize:
     name: Authorize
     runs-on: ubuntu-latest
     steps:
+      - name: Require the release branch
+        if: ${{ github.ref != 'refs/heads/main' }}
+        run: |
+          echo 'Release must be dispatched from main.' >&2
+          exit 1
       - name: ${{ github.actor }} permission check
-        uses: 'lannonbr/repo-permission-check-action@2bb8c89ba8bf115c4bfab344d6a6f442b24c9a1f' # v2.0.2
+        uses: 'lannonbr/repo-permission-check-action@2bb8c89ba8bf115c4bfab344d6a6f442b24c9a1f' # 2.0.2
         with:
           permission: 'write'
         env:
@@ -36,13 +48,20 @@ jobs:
       - name: Fetch
         run: git fetch --prune --unshallow --tags
 
-      # Node 22+ ships npm v11.5.1+ which supports OIDC trusted publishing.
-      # registry-url is intentionally omitted to avoid creating .npmrc with
-      # a ${NODE_AUTH_TOKEN} placeholder that would conflict with OIDC auth.
+      # Validate the source before running any code from the recovery commit.
+      - name: Checkout tagged release commit
+        if: ${{ github.event.inputs.publishRef != '' }}
+        env:
+          PUBLISH_REF: ${{ github.event.inputs.publishRef }}
+        run: |
+          bash scripts/validate-release-ref.sh "$PUBLISH_REF"
+          git checkout --detach "$PUBLISH_REF"
+
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: '22'
+          node-version: '20'
+          registry-url: 'https://registry.npmjs.org'
 
       - name: Set up SSH for deploy key
         run: |
@@ -68,24 +87,44 @@ jobs:
           git config --global user.email amplitude-sdk-bot@users.noreply.github.com
 
       - name: Release (Dry Run)
-        if: ${{ github.event.inputs.dryRun == 'true'}}
+        if:
+          ${{ github.event.inputs.dryRun == 'true' &&
+          github.event.inputs.publishRef == '' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: yarn lerna version --no-push --no-git-tag-version --loglevel silly --yes
+        run:
+          yarn lerna version --no-push --no-git-tag-version --loglevel silly
+          --yes
 
-      # Publishing uses OIDC trusted publishing (token-free). Each @amplitude/*
-      # package must be configured for trusted publishing on npmjs.com with:
-      #   repository: amplitude/experiment-js-client
-      #   workflow: release.yml
-      #   environment: release
-      # Provenance attestation is auto-enabled when OIDC is active.
       - name: Release
-        if: ${{ github.event.inputs.dryRun == 'false'}}
+        if:
+          ${{ github.event.inputs.dryRun == 'false' &&
+          github.event.inputs.publishRef == '' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NPM_CONFIG_PROVENANCE: true
         run: |
           yarn lerna version --yes
           yarn lerna publish from-git --yes --loglevel silly
+
+      # Recovery (dry run): preview the tagged versions that would be published
+      - name: Release (publish tagged, dry run)
+        if:
+          ${{ github.event.inputs.publishRef != '' && github.event.inputs.dryRun
+          == 'true' }}
+        run: |
+          echo "Dry run: the versions tagged at this commit would be published"
+          echo "(from-git skips any version already on npm):"
+          git tag --points-at HEAD
+
+      # Recovery: publish the packages already tagged at publishRef (no version bump)
+      - name: Release (publish tagged)
+        if:
+          ${{ github.event.inputs.publishRef != '' && github.event.inputs.dryRun
+          == 'false' }}
+        env:
+          NPM_CONFIG_PROVENANCE: true
+        run: yarn lerna publish from-git --yes --loglevel silly
 
       # Check if experiment-tag was updated
       - name: Check if experiment-tag was updated
@@ -119,7 +158,9 @@ jobs:
 
       # Configure AWS credentials for S3 upload
       - name: Configure AWS Credentials
-        if: ${{ github.event.inputs.dryRun == 'false' && env.UPLOAD_PACKAGES != '' }}
+        if:
+          ${{ github.event.inputs.dryRun == 'false' && env.UPLOAD_PACKAGES != ''
+          }}
         uses: aws-actions/configure-aws-credentials@5fd3084fc36e372ff1fff382a39b10d03659f355 # v2
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
@@ -127,7 +168,9 @@ jobs:
 
       # Install dependencies and upload experiment packages to S3
       - name: Upload packages to S3
-        if: ${{ github.event.inputs.dryRun == 'false' && env.UPLOAD_PACKAGES != '' }}
+        if:
+          ${{ github.event.inputs.dryRun == 'false' && env.UPLOAD_PACKAGES != ''
+          }}
         env:
           S3_BUCKET_NAME: ${{ secrets.S3_BUCKET_NAME }}
           PACKAGES: ${{ env.UPLOAD_PACKAGES }}

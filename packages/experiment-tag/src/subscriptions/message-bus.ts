@@ -1,3 +1,5 @@
+import { DebugRecorder } from '../util/debug-recorder';
+
 export interface AnalyticsEvent {
   event: string;
   properties: Record<string, unknown>;
@@ -93,10 +95,17 @@ export class MessageBus {
     // Ensure payload is initialized before use
     payload = payload || ({} as MessagePayloads[T]);
 
-    entry.subscribers.forEach((subscriber) => {
-      subscriber.callback(payload);
-    });
-    this.subscriberGroupCallback.get(messageType)?.(payload);
+    // publish can run synchronously inside the host application's history calls.
+    const notify = (callback: Subscriber<T>['callback']) => {
+      try {
+        callback(payload);
+      } catch {
+        DebugRecorder.push('subscriber_error', messageType);
+      }
+    };
+    entry.subscribers.forEach((subscriber) => notify(subscriber.callback));
+    const groupCallback = this.subscriberGroupCallback.get(messageType);
+    if (groupCallback) notify(groupCallback);
   }
 
   unsubscribeAll(): void {

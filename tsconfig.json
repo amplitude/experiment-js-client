@@ -1,15 +1,15 @@
 {
   "compilerOptions": {
-    "lib": ["es5", "es6", "dom"],
-    "module": "es6",
+    "lib": ["es6", "dom"],
+    "module": "es2020",
     "noEmitOnError": true,
     "esModuleInterop": true,
     "moduleResolution": "node",
     "resolveJsonModule": true,
-    "target": "es5",
+    "skipLibCheck": true,
+    "target": "es6",
     "noEmit": true,
     "rootDir": ".",
-    "baseUrl": ".",
-    "downlevelIteration": true
+    "baseUrl": "."
   }
 }

@@ -3,6 +3,86 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.13.7](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-core@0.13.6...@amplitude/experiment-core@0.13.7) (2026-12-11)
+
+
+### Bug Fixes
+
+* isolate targeting failures from SPA navigation ([#392](https://github.com/amplitude/experiment-js-client/issues/392)) ([5fae237](https://github.com/amplitude/experiment-js-client/commit/5fae2378b82e977be755b39377485d736774d902))
+
+
+
+
+
+## [0.13.6](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-core@0.13.5...@amplitude/experiment-core@0.13.6) (2026-09-10)
+
+**Note:** Version bump only for package @amplitude/experiment-core
+
+
+
+
+
+## [0.13.5](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-core@0.13.4...@amplitude/experiment-core@0.13.5) (2026-08-19)
+
+
+### Bug Fixes
+
+* upgrade target to es6 ([#367](https://github.com/amplitude/experiment-js-client/issues/367)) ([cd04e86](https://github.com/amplitude/experiment-js-client/commit/cd04e86d4d3678be16c990132164d34a3cd89d53))
+
+
+
+
+
+## [0.13.4](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-core@0.13.3...@amplitude/experiment-core@0.13.4) (2026-07-29)
+
+**Note:** Version bump only for package @amplitude/experiment-core
+
+
+
+
+
+## [0.13.3](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-core@0.13.2...@amplitude/experiment-core@0.13.3) (2026-07-06)
+
+**Note:** Version bump only for package @amplitude/experiment-core
+
+
+
+
+
+## [0.13.2](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-core@0.13.1...@amplitude/experiment-core@0.13.2) (2026-06-29)
+
+
+### Bug Fixes
+
+* harden safeGlobal consumers and SSR location access ([#311](https://github.com/amplitude/experiment-js-client/issues/311)) ([1f55cc1](https://github.com/amplitude/experiment-js-client/commit/1f55cc12c2e0dd0f3f5405857cd19859af99c634)), closes [#253](https://github.com/amplitude/experiment-js-client/issues/253) [#256](https://github.com/amplitude/experiment-js-client/issues/256)
+
+
+
+
+
+## [0.13.1](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-core@0.13.0...@amplitude/experiment-core@0.13.1) (2026-04-28)
+
+
+### Bug Fixes
+
+* **experiment-core:** SKY-10281 match array user property values element-wise for non-set operators ([#308](https://github.com/amplitude/experiment-js-client/issues/308)) ([225839d](https://github.com/amplitude/experiment-js-client/commit/225839d204673fdbb39591f030d2d96da2130d87))
+* export EvaluationOperator as const, use it for behavioral targeting op type ([#309](https://github.com/amplitude/experiment-js-client/issues/309)) ([8c1464a](https://github.com/amplitude/experiment-js-client/commit/8c1464af1f32653d53629ae2da22c2f0b69f708f))
+
+
+
+
+
+# [0.13.0](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-core@0.12.0...@amplitude/experiment-core@0.13.0) (2026-04-10)
+
+
+### Features
+
+* add per-segment evaluation traces to debug API ([#294](https://github.com/amplitude/experiment-js-client/issues/294)) ([51fcb09](https://github.com/amplitude/experiment-js-client/commit/51fcb09e5569b9065d8a6969f1c61935c3992c48))
+
+
+
+
+
 # [0.12.0](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-core@0.11.1...@amplitude/experiment-core@0.12.0) (2025-11-24)
 
 

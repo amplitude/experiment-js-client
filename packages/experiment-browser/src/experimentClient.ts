@@ -38,7 +38,11 @@ import { SessionStorage } from './storage/session-storage';
 import { FetchHttpClient, WrapperClient } from './transport/http';
 import { exposureEvent } from './types/analytics';
 import { Client, FetchOptions } from './types/client';
-import { Exposure, ExposureTrackingProvider } from './types/exposure';
+import { Exposure } from './types/exposure';
+import {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  type ExposureTrackingProvider, // used for documentation
+} from './types/exposure';
 import { LogLevel } from './types/logger';
 import { ExperimentPlugin, IntegrationPlugin } from './types/plugin';
 import { ExperimentUserProvider } from './types/provider';
@@ -72,6 +76,9 @@ const minFlagPollerIntervalMillis = 60000;
 
 const euServerUrl = 'https://api.lab.eu.amplitude.com';
 const euFlagsServerUrl = 'https://flag.lab.eu.amplitude.com';
+
+// Analytics rejects events with more than this many group values in total.
+const maxExposureGroupValues = 10;
 
 /**
  * The default {@link Client} used to fetch variations from Experiment's
@@ -189,10 +196,17 @@ export class ExperimentClient implements Client {
     // Storage & Caching
     let storage: Storage;
     const storageInstanceName = internalInstanceName
-      ? `${this.config.instanceName}-${internalInstanceName}`
+      ? `${this.config.instanceName}-${String(internalInstanceName)}`
       : this.config.instanceName;
     if (this.isWebExperiment) {
-      storage = new SessionStorage();
+      // Internal: experiment-tag injects an in-memory storage while cookie
+      // consent is not yet granted, so the amp-exp-* caches never touch
+      // sessionStorage pre-consent. Always fall back to SessionStorage when
+      // nothing is injected.
+      const internalCacheStorage = this.config?.['internalCacheStorage'] as
+        | Storage
+        | undefined;
+      storage = internalCacheStorage ?? new SessionStorage();
     } else {
       storage = new LocalStorage();
     }
@@ -728,7 +742,7 @@ export class ExperimentClient implements Client {
       throw Error('Experiment API key is empty');
     }
 
-    this.logger.debug(`[Experiment] Fetch all: retry=${retry}`);
+    this.logger.debug(`[Experiment] Fetch all: retry=${String(retry)}`);
 
     // Proactively cancel retries if active in order to avoid unnecessary API
     // requests. A new failure will restart the retries.
@@ -840,7 +854,7 @@ export class ExperimentClient implements Client {
       this.variants.put(key, variants[key]);
     }
 
-    for (const key in failedFlagKeys) {
+    for (const key of failedFlagKeys) {
       this.variants.remove(key);
     }
     try {
@@ -963,8 +977,30 @@ export class ExperimentClient implements Client {
       }
     }
     const user = this.addContext(this.getUser());
-    this.userSessionExposureTracker?.track(exposure, user);
-    this.integrationManager.track(exposure, user);
+    // Exposures carry and dedupe on these groups, so a group change sends
+    // them again.
+    const exposureUser = { ...user, groups: this.exposureGroups(user) };
+    this.userSessionExposureTracker?.track(exposure, exposureUser);
+    this.integrationManager.track(exposure, exposureUser);
+  }
+
+  private exposureGroups(
+    user: ExperimentUser,
+  ): Record<string, string[]> | undefined {
+    if (isNullUndefinedOrEmpty(user.groups)) {
+      return undefined;
+    }
+    const count = Object.values(user.groups).reduce(
+      (total, names) => total + names.length,
+      0,
+    );
+    if (count > maxExposureGroupValues) {
+      this.logger.warn(
+        `[Experiment] User has ${count} group values, more than the limit of ${maxExposureGroupValues}. Exposures will not include groups.`,
+      );
+      return undefined;
+    }
+    return user.groups;
   }
 
   private legacyExposureInternal(

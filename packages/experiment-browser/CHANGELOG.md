@@ -3,6 +3,123 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [1.25.1](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-js-client@1.25.0...@amplitude/experiment-js-client@1.25.1) (2026-12-11)
+
+**Note:** Version bump only for package @amplitude/experiment-js-client
+
+
+
+
+
+# [1.25.0](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-js-client@1.24.0...@amplitude/experiment-js-client@1.25.0) (2026-12-02)
+
+
+### Features
+
+* allow separate deployment key param ([#386](https://github.com/amplitude/experiment-js-client/issues/386)) ([3fcfd83](https://github.com/amplitude/experiment-js-client/commit/3fcfd830c05a5dd9c30662db7cc093f7e8afe77d))
+
+
+
+
+
+# [1.24.0](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-js-client@1.23.1...@amplitude/experiment-js-client@1.24.0) (2026-10-13)
+
+
+### Features
+
+* **experiment-browser:** send user groups with exposure events ([#379](https://github.com/amplitude/experiment-js-client/issues/379)) ([fe104c8](https://github.com/amplitude/experiment-js-client/commit/fe104c888a07297a72096590c3ec69954a2b4b2d))
+
+
+
+
+
+## [1.23.1](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-js-client@1.23.0...@amplitude/experiment-js-client@1.23.1) (2026-09-10)
+
+**Note:** Version bump only for package @amplitude/experiment-js-client
+
+
+
+
+
+# [1.23.0](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-js-client@1.22.1...@amplitude/experiment-js-client@1.23.0) (2026-08-24)
+
+
+### Features
+
+* **experiment-tag:** run web experiment client under pending consent ([#361](https://github.com/amplitude/experiment-js-client/issues/361)) ([8595ab2](https://github.com/amplitude/experiment-js-client/commit/8595ab23b1d8b77b16003ba6da6af9dd78600fde))
+
+
+
+
+
+## [1.22.1](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-js-client@1.22.0...@amplitude/experiment-js-client@1.22.1) (2026-08-19)
+
+
+### Bug Fixes
+
+* upgrade target to es6 ([#367](https://github.com/amplitude/experiment-js-client/issues/367)) ([cd04e86](https://github.com/amplitude/experiment-js-client/commit/cd04e86d4d3678be16c990132164d34a3cd89d53))
+
+
+
+
+
+# [1.22.0](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-js-client@1.21.4...@amplitude/experiment-js-client@1.22.0) (2026-08-11)
+
+
+### Features
+
+* **experiment-browser:** support injectable in-memory cache storage for web experiment ([#355](https://github.com/amplitude/experiment-js-client/issues/355)) ([6acec43](https://github.com/amplitude/experiment-js-client/commit/6acec437e93281cfc3aac15753bfdd071263b89e))
+
+
+
+
+
+## [1.21.4](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-js-client@1.21.3...@amplitude/experiment-js-client@1.21.4) (2026-07-29)
+
+**Note:** Version bump only for package @amplitude/experiment-js-client
+
+
+
+
+
+## [1.21.3](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-js-client@1.21.2...@amplitude/experiment-js-client@1.21.3) (2026-07-06)
+
+**Note:** Version bump only for package @amplitude/experiment-js-client
+
+
+
+
+
+## [1.21.2](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-js-client@1.21.1...@amplitude/experiment-js-client@1.21.2) (2026-06-29)
+
+
+### Bug Fixes
+
+* harden safeGlobal consumers and SSR location access ([#311](https://github.com/amplitude/experiment-js-client/issues/311)) ([1f55cc1](https://github.com/amplitude/experiment-js-client/commit/1f55cc12c2e0dd0f3f5405857cd19859af99c634)), closes [#253](https://github.com/amplitude/experiment-js-client/issues/253) [#256](https://github.com/amplitude/experiment-js-client/issues/256)
+
+
+
+
+
+## [1.21.1](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-js-client@1.21.0...@amplitude/experiment-js-client@1.21.1) (2026-04-28)
+
+**Note:** Version bump only for package @amplitude/experiment-js-client
+
+
+
+
+
+# [1.21.0](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-js-client@1.20.4...@amplitude/experiment-js-client@1.21.0) (2026-04-10)
+
+
+### Features
+
+* add per-segment evaluation traces to debug API ([#294](https://github.com/amplitude/experiment-js-client/issues/294)) ([51fcb09](https://github.com/amplitude/experiment-js-client/commit/51fcb09e5569b9065d8a6969f1c61935c3992c48))
+
+
+
+
+
 ## [1.20.4](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-js-client@1.20.3...@amplitude/experiment-js-client@1.20.4) (2026-03-26)
 
 

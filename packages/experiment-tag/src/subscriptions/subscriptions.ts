@@ -1,5 +1,7 @@
-import { EvaluationEngine } from '@amplitude/experiment-core';
+import { EvaluationEngine, type GlobalScope } from '@amplitude/experiment-core';
 
+import { BehavioralTargetingManager } from '../behavioral-targeting';
+import { areBehaviorsEqual } from '../behavioral-targeting/util';
 import { DefaultWebExperimentClient, INJECT_ACTION } from '../experiment';
 import {
   ElementAppearedTriggerValue,
@@ -55,11 +57,16 @@ export class SubscriptionManager {
   private webExperimentClient: DefaultWebExperimentClient;
   private messageBus: MessageBus;
   private pageObjects: PageObjects;
+  private readonly behavioralTargetingManager:
+    | BehavioralTargetingManager
+    | undefined;
   private options: initOptions;
-  private readonly globalScope: typeof globalThis;
+  private readonly globalScope: GlobalScope;
   private pageChangeSubscribers: Set<(event: PageChangeEvent) => void> =
     new Set();
   private lastNotifiedActivePages: PageObjects = {};
+  private lastNotifiedActiveBehavioralFlags: Map<string, Set<string>> =
+    new Map();
   private intersectionObservers: Map<string, IntersectionObserver> = new Map();
   private elementVisibilityState: Map<string, boolean> = new Map();
   private elementAppearedState: Set<string> = new Set();
@@ -91,7 +98,7 @@ export class SubscriptionManager {
     return getCustomerDocument(this.globalScope);
   }
 
-  private get contentWindow(): typeof globalThis {
+  private get contentWindow(): GlobalScope {
     return getCustomerWindow(this.globalScope);
   }
 
@@ -99,12 +106,14 @@ export class SubscriptionManager {
     webExperimentClient: DefaultWebExperimentClient,
     messageBus: MessageBus,
     pageObjects: PageObjects,
+    behavioralTargetingManager: BehavioralTargetingManager | undefined,
     options: initOptions,
-    globalScope: typeof globalThis,
+    globalScope: GlobalScope,
   ) {
     this.webExperimentClient = webExperimentClient;
     this.messageBus = messageBus;
     this.pageObjects = pageObjects;
+    this.behavioralTargetingManager = behavioralTargetingManager;
     this.options = options;
     this.globalScope = globalScope;
   }
@@ -325,6 +334,12 @@ export class SubscriptionManager {
       url_change: new Set(),
     };
 
+    // Ensure analytics_event subscription is set up if behavioral targeting exists
+    // This ensures behavioral targeting evaluation runs even without analytics_event page objects
+    if (this.behavioralTargetingManager) {
+      triggerTypeExperimentMap.analytics_event = new Set();
+    }
+
     for (const [experiment, pages] of Object.entries(this.pageObjects)) {
       for (const page of Object.values(pages)) {
         if (!triggerTypeExperimentMap[page.trigger_type]) {
@@ -340,12 +355,17 @@ export class SubscriptionManager {
         this.messageBus.subscribe(page.trigger_type, (payload) => {
           const wasActive =
             !!this.webExperimentClient.getActivePages()[experiment]?.[page.id];
-          const isActive = this.isPageObjectActive(page, payload);
-          this.webExperimentClient.updateActivePages(
-            experiment,
-            page,
-            isActive,
-          );
+          let isActive = false;
+          try {
+            isActive = this.isPageObjectActive(page, payload);
+          } finally {
+            // Never carry an active page across navigation if evaluation throws.
+            this.webExperimentClient.updateActivePages(
+              experiment,
+              page,
+              isActive,
+            );
+          }
           if (isActive && !wasActive) {
             DebugRecorder.push(
               'trigger_fired',
@@ -360,73 +380,120 @@ export class SubscriptionManager {
     // Set up groupCallbacks (one per trigger type)
     for (const triggerType of Object.keys(triggerTypeExperimentMap)) {
       this.messageBus.groupSubscribe(triggerType as MessageType, (payload) => {
-        const isUrlChange = triggerType === 'url_change';
+        void (async () => {
+          const isUrlChange = triggerType === 'url_change';
+          const isAnalyticsEvent = triggerType === 'analytics_event';
 
-        // Handle URL change: reset state and revert injections
-        if (isUrlChange) {
-          DebugRecorder.push(
-            'url_change',
-            `navigated to ${this.globalScope.location.href}`,
-          );
-          this.resetTriggerStates();
-          this.revertInjections();
-        }
-
-        // Get current page state and check if it changed
-        const activePages = this.webExperimentClient.getActivePages();
-        const pagesChanged = !arePageObjectsEqual(
-          activePages,
-          this.lastNotifiedActivePages,
-        );
-
-        // Skip processing in visual editor mode or internal updates
-        const isInternalUpdate =
-          'updateActivePages' in payload && payload.updateActivePages;
-        const shouldApplyVariants =
-          !isInternalUpdate &&
-          !this.options.isVisualEditorMode &&
-          (pagesChanged || isUrlChange);
-
-        if (shouldApplyVariants) {
-          // Determine which experiments to apply variants for
-          const relevantFlags = isUrlChange
-            ? undefined // All experiments
-            : Array.from(triggerTypeExperimentMap[triggerType] || []);
-
-          // Apply non-preview variants
-          this.webExperimentClient.applyVariants({
-            flagKeys: relevantFlags?.filter(
-              (flag) => !this.webExperimentClient.previewFlags[flag],
-            ),
-          });
-
-          // Apply preview variants if in preview mode
-          if (this.webExperimentClient.isPreviewMode) {
-            const previewFlags = relevantFlags
-              ? Object.fromEntries(
-                  Object.entries(this.webExperimentClient.previewFlags).filter(
-                    ([flag]) => relevantFlags.includes(flag),
-                  ),
-                )
-              : this.webExperimentClient.previewFlags;
-
-            this.webExperimentClient.previewVariants({
-              keyToVariant: previewFlags,
-            });
+          // Handle URL change: reset state and revert injections
+          if (isUrlChange) {
+            DebugRecorder.push(
+              'url_change',
+              `navigated to ${this.globalScope.location.href}`,
+            );
+            this.resetTriggerStates();
+            this.revertInjections();
           }
-        }
 
-        // Notify subscribers if pages actually changed
-        this.lastNotifiedActivePages = clonePageObjects(activePages);
-        for (const subscriber of this.pageChangeSubscribers) {
-          subscriber({ activePages });
-        }
+          // Get current page state and check if it changed
+          const activePages = this.webExperimentClient.getActivePages();
+          const pagesChanged = !arePageObjectsEqual(
+            activePages,
+            this.lastNotifiedActivePages,
+          );
 
-        // Debug subscribers fire on any URL change or page change,
-        // since the debugger cares about currentUrl and trigger state too.
-        if (pagesChanged || isUrlChange) {
-          this.scheduleDebugNotification();
-        }
+          // Get current behavioral state and check if it changed
+          const activeBehavioralFlags =
+            this.webExperimentClient.behavioralTargetingManager?.getMatchedBehaviors();
+
+          const behaviorsChanged =
+            isAnalyticsEvent &&
+            !areBehaviorsEqual(
+              activeBehavioralFlags,
+              this.lastNotifiedActiveBehavioralFlags,
+            );
+          if (behaviorsChanged) {
+            this.webExperimentClient.updateUserWithBehaviors();
+          }
+          // Skip processing in visual editor mode or internal updates
+          const isInternalUpdate =
+            'updateActivePages' in payload && payload.updateActivePages;
+          const shouldApplyVariants =
+            !isInternalUpdate &&
+            !this.options.isVisualEditorMode &&
+            (pagesChanged || behaviorsChanged || isUrlChange);
+
+          if (shouldApplyVariants) {
+            // Determine which experiments to apply variants for
+            let relevantFlags: string[] | undefined;
+
+            if (isUrlChange) {
+              relevantFlags = undefined; // All experiments
+            } else {
+              // Combine flags from both page triggers and behavioral changes
+              const pageTriggerFlags = Array.from(
+                triggerTypeExperimentMap[triggerType] || [],
+              );
+              const behaviorFlags = behaviorsChanged
+                ? Array.from(
+                    new Set([
+                      ...Array.from(activeBehavioralFlags?.keys() || []),
+                      ...Array.from(
+                        this.lastNotifiedActiveBehavioralFlags?.keys() || [],
+                      ),
+                    ]),
+                  )
+                : [];
+              relevantFlags = Array.from(
+                new Set([...pageTriggerFlags, ...behaviorFlags]),
+              );
+            }
+
+            // Apply non-preview variants
+            await this.webExperimentClient.applyVariants({
+              flagKeys: relevantFlags?.filter(
+                (flag) => !this.webExperimentClient.previewFlags[flag],
+              ),
+            });
+
+            // Apply preview variants if in preview mode
+            if (this.webExperimentClient.isPreviewMode) {
+              const previewFlags = relevantFlags
+                ? Object.fromEntries(
+                    Object.entries(
+                      this.webExperimentClient.previewFlags,
+                    ).filter(([flag]) => relevantFlags.includes(flag)),
+                  )
+                : this.webExperimentClient.previewFlags;
+
+              await this.webExperimentClient.previewVariants({
+                keyToVariant: previewFlags,
+              });
+            }
+          }
+
+          // Notify subscribers if pages actually changed
+          if (pagesChanged) {
+            this.lastNotifiedActivePages = clonePageObjects(activePages);
+            for (const subscriber of this.pageChangeSubscribers) {
+              subscriber({ activePages });
+            }
+          }
+
+          // Debug subscribers fire on any URL change or page change,
+          // since the debugger cares about currentUrl and trigger state too.
+          if (pagesChanged || isUrlChange) {
+            this.scheduleDebugNotification();
+          }
+
+          // Update last notified behaviors if they changed
+          if (behaviorsChanged && activeBehavioralFlags) {
+            this.lastNotifiedActiveBehavioralFlags = new Map(
+              Array.from(activeBehavioralFlags.entries()).map(
+                ([key, value]) => [key, new Set(value)],
+              ),
+            );
+          }
+        })().catch(() => DebugRecorder.push('subscriber_error', triggerType));
       });
     }
   };
@@ -451,6 +518,7 @@ export class SubscriptionManager {
     this.maxScrollPercentage = 0;
     this.pageLoadTime = Date.now();
     this.analyticsEventState.clear();
+    this.lastNotifiedActiveBehavioralFlags = new Map();
 
     // Clear pending click timeouts
     for (const timeout of this.clickTimeouts.values()) {
@@ -764,8 +832,9 @@ export class SubscriptionManager {
   };
 
   private setupLocationChangePublisher = () => {
-    // Add URL change listener for back/forward navigation
-    this.globalScope.addEventListener('popstate', () => {
+    let urlBeforeNav = this.globalScope.location.href;
+
+    const publishUrlChange = (previousUrl: string) => {
       const currentUrl = this.globalScope.location.href;
       if (currentUrl === this.lastPublishedUrl) {
         return;
@@ -773,45 +842,33 @@ export class SubscriptionManager {
 
       this.lastPublishedUrl = currentUrl;
       this.messageBus.publish('url_change');
+      this.globalScope.webExperiment.previousUrl = previousUrl;
+      urlBeforeNav = currentUrl;
+    };
+
+    this.globalScope.addEventListener('popstate', () => {
+      publishUrlChange(urlBeforeNav);
     });
 
-    const handleUrlChange = () => {
-      const currentUrl = this.globalScope.location.href;
-      if (currentUrl === this.lastPublishedUrl) {
-        return;
-      }
+    const historyObj = this.globalScope.history;
+    const originalPushState = historyObj.pushState.bind(historyObj);
+    const originalReplaceState = historyObj.replaceState.bind(historyObj);
 
-      this.lastPublishedUrl = currentUrl;
-      this.messageBus.publish('url_change');
-      this.globalScope.webExperiment.previousUrl = currentUrl;
+    historyObj.pushState = (...args: Parameters<History['pushState']>) => {
+      const outgoingUrl = this.globalScope.location.href;
+      const result = originalPushState(...args);
+      publishUrlChange(outgoingUrl);
+      return result;
     };
 
-    // Create wrapper functions for pushState and replaceState
-    const wrapHistoryMethods = () => {
-      const originalPushState = history.pushState;
-      const originalReplaceState = history.replaceState;
-
-      // Wrapper for pushState
-      history.pushState = function (...args) {
-        // Call the original pushState
-        const result = originalPushState.apply(this, args);
-        // Revert mutations and apply variants
-        handleUrlChange();
-        return result;
-      };
-
-      // Wrapper for replaceState
-      history.replaceState = function (...args) {
-        // Call the original replaceState
-        const result = originalReplaceState.apply(this, args);
-        // Revert mutations and apply variants
-        handleUrlChange();
-        return result;
-      };
+    historyObj.replaceState = (
+      ...args: Parameters<History['replaceState']>
+    ) => {
+      const outgoingUrl = this.globalScope.location.href;
+      const result = originalReplaceState(...args);
+      publishUrlChange(outgoingUrl);
+      return result;
     };
-
-    // Initialize the wrapper
-    wrapHistoryMethods();
   };
 
   private setupUserInteractionPublisher = () => {

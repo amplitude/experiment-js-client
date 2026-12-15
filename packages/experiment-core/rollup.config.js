@@ -1,11 +1,9 @@
-import { resolve as pathResolve } from 'path';
-
 import babel from '@rollup/plugin-babel';
 import commonjs from '@rollup/plugin-commonjs';
 import resolve from '@rollup/plugin-node-resolve';
 import typescript from '@rollup/plugin-typescript';
 
-const getCommonBrowserConfig = (target) => ({
+const getCommonBrowserConfig = () => ({
   input: 'src/index.ts',
   treeshake: {
     moduleSideEffects: 'no-external',
@@ -14,14 +12,11 @@ const getCommonBrowserConfig = (target) => ({
     resolve(),
     commonjs(),
     typescript({
-      ...(target === 'es2015' ? { target: 'es2015' } : {}),
+      tsconfig: './tsconfig.build.json',
     }),
     babel({
-      configFile:
-        target === 'es2015'
-          ? pathResolve(__dirname, '../..', 'babel.es2015.config.js')
-          : undefined,
       babelHelpers: 'bundled',
+      extensions: ['.js', '.ts'],
       exclude: ['node_modules/**'],
     }),
   ],
@@ -36,9 +31,9 @@ const getOutputConfig = (outputOptions) => ({
 });
 
 const configs = [
-  // legacy build for field "main" - ie8, umd, es5 syntax
+  // legacy build for field "main"
   {
-    ...getCommonBrowserConfig('es5'),
+    ...getCommonBrowserConfig(),
     ...getOutputConfig({
       entryFileNames: 'experiment-core.umd.js',
       exports: 'named',
@@ -47,21 +42,11 @@ const configs = [
     external: [],
   },
 
-  // tree shakable build for field "module" - ie8, esm, es5 syntax
+  // tree shakable build for field "module"
   {
-    ...getCommonBrowserConfig('es5'),
+    ...getCommonBrowserConfig(),
     ...getOutputConfig({
       entryFileNames: 'experiment-core.esm.js',
-      format: 'esm',
-    }),
-    external: ['unfetch'],
-  },
-
-  // modern build for field "es2015" - not ie, esm, es2015 syntax
-  {
-    ...getCommonBrowserConfig('es2015'),
-    ...getOutputConfig({
-      entryFileNames: 'experiment-core.es2015.js',
       format: 'esm',
     }),
     external: ['unfetch'],

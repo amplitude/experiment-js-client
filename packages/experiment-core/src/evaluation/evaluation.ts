@@ -245,27 +245,36 @@ export class EvaluationEngine {
     condition: EvaluationCondition,
   ): boolean {
     const propValue = select(target, condition.selector);
-    // We need special matching for null properties and set type prop values
-    // and operators. All other values are matched as strings, since the
-    // filter values are always strings.
     if (propValue === undefined || propValue === null) {
       return this.matchNull(condition.op, condition.values);
-    } else if (this.isSetOperator(condition.op)) {
-      const propValueStringList = this.coerceStringArray(propValue);
-      if (!propValueStringList) {
-        return false;
-      }
-      return this.matchSet(propValueStringList, condition.op, condition.values);
     } else {
-      const propValueString = this.coerceString(propValue);
-      if (propValueString !== undefined) {
-        return this.matchString(
-          propValueString,
+      const propValueStringList = this.coerceStringArray(propValue);
+      if (this.isSetOperator(condition.op)) {
+        if (!propValueStringList) {
+          return false;
+        }
+        return this.matchSet(
+          propValueStringList,
+          condition.op,
+          condition.values,
+        );
+      } else if (propValueStringList) {
+        return this.matchStringsNonSet(
+          propValueStringList,
           condition.op,
           condition.values,
         );
       } else {
-        return false;
+        const propValueString = this.coerceString(propValue);
+        if (propValueString !== undefined) {
+          return this.matchString(
+            propValueString,
+            condition.op,
+            condition.values,
+          );
+        } else {
+          return false;
+        }
       }
     }
   }
@@ -389,7 +398,8 @@ export class EvaluationEngine {
           op,
           filterValues,
           (value) => this.parseNumber(value),
-          this.comparator,
+          (propValue, op, filterValue) =>
+            this.comparator(propValue, op, filterValue),
         );
       case EvaluationOperator.VERSION_LESS_THAN:
       case EvaluationOperator.VERSION_LESS_THAN_EQUALS:
@@ -400,15 +410,31 @@ export class EvaluationEngine {
           op,
           filterValues,
           (value) => SemanticVersion.parse(value),
-          this.versionComparator,
+          (propValue, op, filterValue) =>
+            this.versionComparator(propValue, op, filterValue),
         );
       case EvaluationOperator.REGEX_MATCH:
-        return this.matchesRegex(propValue, filterValues);
+        return filterValues.some((pattern) =>
+          this.matchesRegex(propValue, pattern),
+        );
       case EvaluationOperator.REGEX_DOES_NOT_MATCH:
-        return !this.matchesRegex(propValue, filterValues);
+        // An invalid exclusion is not evidence that the value is safe to include.
+        return filterValues.every(
+          (pattern) => this.matchesRegex(propValue, pattern) === false,
+        );
       default:
         return false;
     }
+  }
+
+  private matchStringsNonSet(
+    propValues: string[],
+    op: string,
+    filterValues: string[],
+  ): boolean {
+    return propValues.some((element) =>
+      this.matchString(element, op, filterValues),
+    );
   }
 
   private matchesIs(propValue: string, filterValues: string[]): boolean {
@@ -506,10 +532,15 @@ export class EvaluationEngine {
     }
   }
 
-  private matchesRegex(propValue: string, filterValues: string[]): boolean {
-    return filterValues.some((filterValue) =>
-      Boolean(new RegExp(filterValue).exec(propValue)),
-    );
+  private matchesRegex(
+    propValue: string,
+    pattern: string,
+  ): boolean | undefined {
+    try {
+      return new RegExp(pattern).test(propValue);
+    } catch {
+      return undefined;
+    }
   }
 
   private containsNone(filterValues: string[]): boolean {
@@ -552,20 +583,20 @@ export class EvaluationEngine {
         .filter(Boolean) as string[];
     }
     const stringValue = String(value);
+    if (!stringValue.startsWith('[')) {
+      return undefined;
+    }
     try {
       const parsedValue = JSON.parse(stringValue);
       if (Array.isArray(parsedValue)) {
-        const anyArray = value as unknown[];
-        return anyArray
+        return parsedValue
           .map((e) => this.coerceString(e))
           .filter(Boolean) as string[];
       } else {
-        const s = this.coerceString(stringValue);
-        return s ? [s] : undefined;
+        return undefined;
       }
     } catch {
-      const s = this.coerceString(stringValue);
-      return s ? [s] : undefined;
+      return undefined;
     }
   }
 

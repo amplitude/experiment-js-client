@@ -1,5 +1,3 @@
-import { resolve as pathResolve } from 'path';
-
 import babel from '@rollup/plugin-babel';
 import commonjs from '@rollup/plugin-commonjs';
 import json from '@rollup/plugin-json';
@@ -11,9 +9,8 @@ import analyze from 'rollup-plugin-analyzer';
 import gzip from 'rollup-plugin-gzip';
 
 import * as packageJson from './package.json';
-import tsConfig from './tsconfig.json';
 
-const getCommonBrowserConfig = (target) => ({
+const getCommonBrowserConfig = () => ({
   input: 'src/index.ts',
   treeshake: {
     moduleSideEffects: 'no-external',
@@ -27,18 +24,11 @@ const getCommonBrowserConfig = (target) => ({
     json(),
     commonjs(),
     typescript({
-      ...(target === 'es2015' ? { target: 'es2015' } : {}),
-      declaration: true,
-      declarationDir: 'dist/types',
-      include: tsConfig.include,
-      rootDir: '.',
+      tsconfig: './tsconfig.build.json',
     }),
     babel({
-      configFile:
-        target === 'es2015'
-          ? pathResolve(__dirname, '../..', 'babel.es2015.config.js')
-          : undefined,
       babelHelpers: 'bundled',
+      extensions: ['.js', '.ts'],
       exclude: ['node_modules/**'],
     }),
     analyze({
@@ -57,9 +47,9 @@ const getOutputConfig = (outputOptions) => ({
 });
 
 const configs = [
-  // legacy build for field "main" - ie8, umd, es5 syntax
+  // legacy build for field "main"
   {
-    ...getCommonBrowserConfig('es5'),
+    ...getCommonBrowserConfig(),
     ...getOutputConfig({
       entryFileNames: 'experiment.umd.js',
       exports: 'named',
@@ -68,9 +58,9 @@ const configs = [
     external: [],
   },
 
-  // tree shakable build for field "module" - ie8, esm, es5 syntax
+  // tree shakable build for field "module"
   {
-    ...getCommonBrowserConfig('es5'),
+    ...getCommonBrowserConfig(),
     ...getOutputConfig({
       entryFileNames: 'experiment.esm.js',
       format: 'esm',
@@ -82,28 +72,15 @@ const configs = [
     ],
   },
 
-  // modern build for field "es2015" - not ie, esm, es2015 syntax
   {
-    ...getCommonBrowserConfig('es2015'),
-    ...getOutputConfig({
-      entryFileNames: 'experiment.es2015.js',
-      format: 'esm',
-    }),
-    external: [
-      '@amplitude/ua-parser-js',
-      '@amplitude/analytics-connector',
-      '@amplitude/experiment-core',
-    ],
-  },
-  {
-    ...getCommonBrowserConfig('es5'),
+    ...getCommonBrowserConfig(),
     ...getOutputConfig({
       entryFileNames: 'experiment-browser.min.js',
       exports: 'named',
       format: 'umd',
     }),
     plugins: [
-      ...getCommonBrowserConfig('es5').plugins,
+      ...getCommonBrowserConfig().plugins,
       terser({
         format: {
           comments:

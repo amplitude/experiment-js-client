@@ -3,6 +3,52 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [1.7.0](https://github.com/amplitude/experiment-js-client/compare/@amplitude/analytics-connector@1.6.8...@amplitude/analytics-connector@1.7.0) (2026-10-13)
+
+
+### Features
+
+* **experiment-browser:** send user groups with exposure events ([#379](https://github.com/amplitude/experiment-js-client/issues/379)) ([fe104c8](https://github.com/amplitude/experiment-js-client/commit/fe104c888a07297a72096590c3ec69954a2b4b2d))
+
+
+
+
+
+## [1.6.8](https://github.com/amplitude/experiment-js-client/compare/@amplitude/analytics-connector@1.6.7...@amplitude/analytics-connector@1.6.8) (2026-09-10)
+
+**Note:** Version bump only for package @amplitude/analytics-connector
+
+
+
+
+
+## [1.6.7](https://github.com/amplitude/experiment-js-client/compare/@amplitude/analytics-connector@1.6.6...@amplitude/analytics-connector@1.6.7) (2026-08-19)
+
+
+### Bug Fixes
+
+* upgrade target to es6 ([#367](https://github.com/amplitude/experiment-js-client/issues/367)) ([cd04e86](https://github.com/amplitude/experiment-js-client/commit/cd04e86d4d3678be16c990132164d34a3cd89d53))
+
+
+
+
+
+## [1.6.6](https://github.com/amplitude/experiment-js-client/compare/@amplitude/analytics-connector@1.6.5...@amplitude/analytics-connector@1.6.6) (2026-07-29)
+
+**Note:** Version bump only for package @amplitude/analytics-connector
+
+
+
+
+
+## [1.6.5](https://github.com/amplitude/experiment-js-client/compare/@amplitude/analytics-connector@1.6.4...@amplitude/analytics-connector@1.6.5) (2026-07-06)
+
+**Note:** Version bump only for package @amplitude/analytics-connector
+
+
+
+
+
 ## [1.6.4](https://github.com/amplitude/experiment-js-client/compare/@amplitude/analytics-connector@1.6.3...@amplitude/analytics-connector@1.6.4) (2025-03-01)
 
 **Note:** Version bump only for package @amplitude/analytics-connector

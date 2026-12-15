@@ -1,7 +1,10 @@
 import {
+  getClearInterval,
   getGlobalScope,
+  getLocalStorage,
+  getSessionStorage,
+  getSetInterval,
   isLocalStorageAvailable,
-  safeGlobal,
 } from '@amplitude/experiment-core';
 
 import { Defaults, ExperimentConfig } from '../config';
@@ -9,12 +12,14 @@ import { Client } from '../types/client';
 import { Exposure } from '../types/exposure';
 import { ExperimentEvent, IntegrationPlugin } from '../types/plugin';
 import { ExperimentUser } from '../types/user';
+import { groupsKey, isNullUndefinedOrEmpty } from '../util';
 
 const MAX_QUEUE_SIZE = 512;
 
 interface Identity {
   userId?: string;
   deviceId?: string;
+  groups?: string;
 }
 
 /**
@@ -36,8 +41,15 @@ export class IntegrationManager {
     this.config = config;
     this.client = client;
     const instanceName = config.instanceName ?? Defaults.instanceName;
-    this.queue = new PersistentTrackingQueue(instanceName);
-    this.cache = new SessionDedupeCache(instanceName);
+    this.queue = new PersistentTrackingQueue(
+      instanceName,
+      MAX_QUEUE_SIZE,
+      config['internalPersistenceAllowed'],
+    );
+    this.cache = new SessionDedupeCache(
+      instanceName,
+      config['internalPersistenceAllowed'],
+    );
   }
 
   /**
@@ -101,28 +113,29 @@ export class IntegrationManager {
    */
   track(exposure: Exposure, user?: ExperimentUser): void {
     if (this.cache.shouldTrack(exposure, user)) {
-      const event = this.getExposureEvent(exposure);
+      // Analytics turns an exposure without a variant into an identify, which
+      // would write its groups to the user profile.
+      const groups = exposure.variant ? user?.groups : undefined;
+      const event = this.getExposureEvent(exposure, groups);
       this.queue.push(event);
     }
   }
 
-  private getExposureEvent(exposure: Exposure): ExperimentEvent {
-    let event: ExperimentEvent = {
-      eventType: '$exposure',
-      eventProperties: exposure,
-    };
+  private getExposureEvent(
+    exposure: Exposure,
+    groups?: Record<string, string[]>,
+  ): ExperimentEvent {
+    let eventType = '$exposure';
     if (exposure.metadata?.exposureEvent) {
       // Metadata specifically passes the exposure event definition
-      event = {
-        eventType: exposure.metadata?.exposureEvent as string,
-        eventProperties: exposure,
-      };
+      eventType = exposure.metadata.exposureEvent as string;
     } else if (exposure.metadata?.deliveryMethod === 'web') {
       // Web experiments track impression events by default
-      event = {
-        eventType: '$impression',
-        eventProperties: exposure,
-      };
+      eventType = '$impression';
+    }
+    const event: ExperimentEvent = { eventType, eventProperties: exposure };
+    if (!isNullUndefinedOrEmpty(groups)) {
+      event.groups = groups;
     }
     return event;
   }
@@ -130,17 +143,53 @@ export class IntegrationManager {
 
 export class SessionDedupeCache {
   private readonly storageKey: string;
-  private readonly isSessionStorageAvailable = checkIsSessionStorageAvailable();
+  // Lazy: the availability check writes a probe key, so it must not run
+  // before the persistence guard allows storage access.
+  private isSessionStorageAvailable?: boolean;
+  /** A clearCache() arrived while gated; drop the stored copy on reopen. */
+  private clearStoredOnReopen = false;
+  /** Entries were recorded while gated; merge them into the stored copy on reopen. */
+  private hasGatedEntries = false;
   private inMemoryCache: Record<string, string | null> = {};
   private identity: Identity = {};
 
-  constructor(instanceName: string) {
+  constructor(
+    instanceName: string,
+    /**
+     * When provided and returning false, deduplication runs purely in memory:
+     * no sessionStorage reads, writes, or probes. Used by experiment-tag while
+     * cookie consent is withheld.
+     */
+    private readonly persistenceAllowed?: () => boolean,
+  ) {
     this.storageKey = `EXP_sent_v3_${instanceName}`;
-    // Remove previous versions of storage if they exist.
-    if (this.isSessionStorageAvailable) {
-      safeGlobal.sessionStorage.removeItem(`EXP_sent_${instanceName}`);
-      safeGlobal.sessionStorage.removeItem(`EXP_sent_v2_${instanceName}`);
+  }
+
+  private isGated(): boolean {
+    return this.persistenceAllowed !== undefined && !this.persistenceAllowed();
+  }
+
+  /**
+   * The sessionStorage to use for this operation, or undefined while the
+   * guard is closed or storage is unusable. First allowed call runs the
+   * availability probe.
+   */
+  private usableStorage(): Storage | undefined {
+    if (this.isGated()) {
+      return undefined;
     }
+    if (this.isSessionStorageAvailable === undefined) {
+      this.isSessionStorageAvailable = checkIsSessionStorageAvailable();
+    }
+    const sessionStorage = getSessionStorage();
+    if (!this.isSessionStorageAvailable || !sessionStorage) {
+      return undefined;
+    }
+    if (this.clearStoredOnReopen) {
+      this.clearStoredOnReopen = false;
+      sessionStorage.removeItem(this.storageKey);
+    }
+    return sessionStorage;
   }
 
   shouldTrack(exposure: Exposure, user?: ExperimentUser): boolean {
@@ -152,6 +201,7 @@ export class SessionDedupeCache {
     const newIdentity: Identity = {
       userId: user?.user_id,
       deviceId: user?.device_id,
+      groups: groupsKey(user?.groups),
     };
 
     if (!this.identityEquals(this.identity, newIdentity)) {
@@ -170,6 +220,9 @@ export class SessionDedupeCache {
     if (!hasKey || normalizedCachedVariant !== normalizedExposureVariant) {
       shouldTrack = true;
       this.inMemoryCache[exposure.flag_key] = normalizedExposureVariant;
+      if (this.isGated()) {
+        this.hasGatedEntries = true;
+      }
     }
     this.storeCache();
     return shouldTrack;
@@ -177,12 +230,21 @@ export class SessionDedupeCache {
 
   private clearCache(): void {
     this.inMemoryCache = {};
-    if (this.isSessionStorageAvailable) {
-      safeGlobal.sessionStorage.removeItem(this.storageKey);
+    this.hasGatedEntries = false;
+    const sessionStorage = this.usableStorage();
+    if (sessionStorage) {
+      sessionStorage.removeItem(this.storageKey);
+    } else if (this.isGated()) {
+      // An identity change while gated must not let a pre-gate stored cache
+      // suppress the new identity's exposures once the guard reopens.
+      this.clearStoredOnReopen = true;
     }
   }
 
   private identityEquals(id1: Identity, id2: Identity): boolean {
+    if (id1.groups !== id2.groups) {
+      return false;
+    }
     if (id1.userId && id2.userId) {
       return id1.userId === id2.userId;
     }
@@ -193,16 +255,28 @@ export class SessionDedupeCache {
   }
 
   private loadCache(): void {
-    if (this.isSessionStorageAvailable) {
-      const storedCache = safeGlobal.sessionStorage.getItem(this.storageKey);
-      this.inMemoryCache = storedCache ? JSON.parse(storedCache) : {};
+    const sessionStorage = this.usableStorage();
+    // While gated the in-memory cache is the only tier, so leaving it in
+    // place (rather than resetting to {}) is what keeps dedupe working.
+    if (sessionStorage) {
+      const storedCache = sessionStorage.getItem(this.storageKey);
+      const stored = storedCache ? JSON.parse(storedCache) : {};
+      if (this.hasGatedEntries) {
+        // Entries recorded while the guard was closed exist only in memory;
+        // letting the stored copy replace them would re-track those exposures.
+        this.inMemoryCache = { ...stored, ...this.inMemoryCache };
+        this.hasGatedEntries = false;
+      } else {
+        this.inMemoryCache = stored;
+      }
     }
   }
 
   private storeCache(): void {
-    if (this.isSessionStorageAvailable) {
+    const sessionStorage = this.usableStorage();
+    if (sessionStorage) {
       try {
-        safeGlobal.sessionStorage.setItem(
+        sessionStorage.setItem(
           this.storageKey,
           JSON.stringify(this.inMemoryCache),
         );
@@ -217,12 +291,26 @@ export class SessionDedupeCache {
 export class PersistentTrackingQueue {
   private readonly storageKey: string;
   private readonly maxQueueSize: number;
-  private readonly isLocalStorageAvailable = isLocalStorageAvailable();
+  // Lazy: the availability check writes a probe key, so it must not run
+  // before the persistence guard allows storage access.
+  private isLocalStorageAvailable?: boolean;
   private inMemoryQueue: ExperimentEvent[] = [];
+  /** Events were pushed while gated; merge them with the stored copy on reopen. */
+  private holdsGatedEvents = false;
   private poller: any | undefined;
   private tracker: ((event: ExperimentEvent) => boolean) | undefined;
 
-  constructor(instanceName: string, maxQueueSize: number = MAX_QUEUE_SIZE) {
+  constructor(
+    instanceName: string,
+    maxQueueSize: number = MAX_QUEUE_SIZE,
+    /**
+     * When provided and returning false, the queue neither reads nor writes
+     * localStorage — events live only in memory. Used by experiment-tag while
+     * cookie consent is withheld, so an unsent event can't be parked on the
+     * device before the visitor has agreed to storage.
+     */
+    private readonly persistenceAllowed?: () => boolean,
+  ) {
     this.storageKey = `EXP_unsent_${instanceName}`;
     this.maxQueueSize = maxQueueSize;
   }
@@ -230,15 +318,21 @@ export class PersistentTrackingQueue {
   push(event: ExperimentEvent): void {
     this.loadQueue();
     this.inMemoryQueue.push(event);
+    if (!this.canPersist()) {
+      this.holdsGatedEvents = true;
+    }
     this.flush();
     this.storeQueue();
   }
 
   setTracker(tracker: (event: ExperimentEvent) => boolean): void {
     this.tracker = tracker;
-    this.poller = safeGlobal.setInterval(() => {
-      this.loadFlushStore();
-    }, 1000);
+    const setInterval = getSetInterval();
+    if (setInterval) {
+      this.poller = setInterval(() => {
+        this.loadFlushStore();
+      }, 1000);
+    }
     this.loadFlushStore();
   }
 
@@ -257,30 +351,67 @@ export class PersistentTrackingQueue {
     }
     this.inMemoryQueue = this.inMemoryQueue.slice(i);
     if (this.inMemoryQueue.length === 0 && this.poller) {
-      safeGlobal.clearInterval(this.poller);
+      const clearInterval = getClearInterval();
+      if (clearInterval) {
+        clearInterval(this.poller);
+      }
       this.poller = undefined;
     }
   }
 
+  private canPersist(): boolean {
+    return this.persistenceAllowed ? this.persistenceAllowed() : true;
+  }
+
+  private usableStorage(): Storage | undefined {
+    if (!this.canPersist()) return undefined;
+    if (this.isLocalStorageAvailable === undefined) {
+      this.isLocalStorageAvailable = isLocalStorageAvailable();
+    }
+    const localStorage = getLocalStorage();
+    return this.isLocalStorageAvailable && localStorage
+      ? localStorage
+      : undefined;
+  }
+
   private loadQueue(): void {
-    if (this.isLocalStorageAvailable) {
-      const storedQueue = safeGlobal.localStorage.getItem(this.storageKey);
-      this.inMemoryQueue = storedQueue ? JSON.parse(storedQueue) : [];
+    // While persistence is gated the device copy is not consulted (reads are
+    // gated too); events pushed in the meantime exist only in memory.
+    const localStorage = this.usableStorage();
+    if (localStorage) {
+      const storedQueue = localStorage.getItem(this.storageKey);
+      const stored: ExperimentEvent[] = storedQueue
+        ? JSON.parse(storedQueue)
+        : [];
+      if (this.holdsGatedEvents) {
+        // Events pushed while the guard was closed exist only in memory;
+        // append them after the (older) stored ones rather than letting
+        // either copy clobber the other.
+        this.inMemoryQueue = [...stored, ...this.inMemoryQueue];
+        this.holdsGatedEvents = false;
+      } else {
+        this.inMemoryQueue = stored;
+      }
     }
   }
 
   private storeQueue(): void {
-    if (this.isLocalStorageAvailable) {
+    const localStorage = this.usableStorage();
+    if (localStorage) {
+      // An empty queue is stored as key absence rather than `[]`, so nothing
+      // lands on the device when every event was handed to the tracker
+      // immediately.
+      if (this.inMemoryQueue.length === 0) {
+        localStorage.removeItem(this.storageKey);
+        return;
+      }
       // Trim the queue if it is too large.
       if (this.inMemoryQueue.length > this.maxQueueSize) {
         this.inMemoryQueue = this.inMemoryQueue.slice(
           this.inMemoryQueue.length - this.maxQueueSize,
         );
       }
-      safeGlobal.localStorage.setItem(
-        this.storageKey,
-        JSON.stringify(this.inMemoryQueue),
-      );
+      localStorage.setItem(this.storageKey, JSON.stringify(this.inMemoryQueue));
     }
   }
 

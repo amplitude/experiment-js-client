@@ -54,3 +54,15 @@ test('Experiment.initialize, internal instance name suffix different clients', a
   });
   expect(client2).not.toBe(client1);
 });
+
+test('Experiment.initialize, internal user provider api key names user provider storage', async () => {
+  const client = Experiment.initialize('client-user-provider-key', {
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-ignore
+    internalUserProviderApiKey: 'project-api-key',
+  });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  expect((client.getUserProvider() as any).storageKey).toBe(
+    'EXP_project-ap_DEFAULT_USER_PROVIDER',
+  );
+});

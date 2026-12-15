@@ -5,18 +5,30 @@ import {
   showLoadingIndicator,
   hideLoadingIndicator,
 } from './loading-indicator';
+import { isOpenerChannelBroken } from './opener-channel';
 import { getStorageItem } from './storage';
+import { VISUAL_EDITOR_SESSION_KEY } from './storage-keys';
+import { whenBodyReady } from './when-body-ready';
 
 interface VisualEditorSession {
   injectSrc: string;
   amplitudeWindowUrl: string;
 }
 
-export const VISUAL_EDITOR_SESSION_KEY = 'visual-editor-state';
+export { VISUAL_EDITOR_SESSION_KEY };
 
 export class WindowMessenger {
-  static setup() {
+  static setup(nonce?: string) {
     let state: 'closed' | 'opening' | 'open' = 'closed';
+
+    // Surface a diagnostic so `getDebugState().events` exposes the opener
+    // state regardless of how setup() was reached (VE mode, preview mode).
+    DebugRecorder.push(
+      'opener_check',
+      isOpenerChannelBroken()
+        ? 'FAIL: window.opener is null, closed, or inaccessible'
+        : 'PASS',
+    );
 
     // Check for existing session on setup
     const existingSession = WindowMessenger.getStoredSession();
@@ -28,7 +40,7 @@ export class WindowMessenger {
       DebugRecorder.setMessengerState('loading');
       state = 'opening';
       showLoadingIndicator();
-      asyncLoadScript(existingSession.injectSrc)
+      asyncLoadScript(existingSession.injectSrc, nonce)
         .then(() => {
           state = 'open';
           DebugRecorder.setMessengerState('loaded');
@@ -40,7 +52,7 @@ export class WindowMessenger {
           DebugRecorder.setMessengerState('error');
           DebugRecorder.push(
             'script_load_error',
-            `from stored session: ${error?.message || error}`,
+            `from stored session: ${String(error?.message || error)}`,
           );
           hideLoadingIndicator();
         });
@@ -112,7 +124,7 @@ export class WindowMessenger {
           DebugRecorder.setMessengerState('loading');
           state = 'opening';
           showLoadingIndicator();
-          asyncLoadScript(e.data.context.injectSrc)
+          asyncLoadScript(e.data.context.injectSrc, nonce)
             .then(() => {
               state = 'open';
               DebugRecorder.setMessengerState('loaded');
@@ -159,7 +171,7 @@ export class WindowMessenger {
   }
 }
 
-export const asyncLoadScript = (url: string) => {
+export const asyncLoadScript = (url: string, nonce?: string) => {
   return new Promise((resolve, reject) => {
     DebugRecorder.push('script_load_start', `loading ${url}`);
 
@@ -171,14 +183,9 @@ export const asyncLoadScript = (url: string) => {
         scriptElement.src = url;
 
         // Set the script nonce if it exists
-        const nonceElem = document.querySelector('[nonce]');
-        if (nonceElem) {
-          const nonce =
-            nonceElem['nonce'] ||
-            (nonceElem as any).nonce ||
-            nonceElem.getAttribute('nonce');
+        if (nonce) {
           scriptElement.setAttribute('nonce', nonce);
-          DebugRecorder.push('nonce_check', `found: ${nonce}`);
+          DebugRecorder.push('nonce_check', `found: ${String(nonce)}`);
         } else {
           DebugRecorder.push('nonce_check', 'not found, skipping');
         }
@@ -205,6 +212,9 @@ export const asyncLoadScript = (url: string) => {
     };
 
     DebugRecorder.push('readyState', document.readyState);
-    loadScript();
+
+    // The overlay's top-level setup calls document.body.appendChild and
+    // throws when body is null.
+    whenBodyReady(loadScript);
   });
 };

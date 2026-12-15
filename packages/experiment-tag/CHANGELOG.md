@@ -3,6 +3,299 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.30.1](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-tag@0.30.0...@amplitude/experiment-tag@0.30.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* isolate targeting failures from SPA navigation ([#392](https://github.com/amplitude/experiment-js-client/issues/392)) ([5fae237](https://github.com/amplitude/experiment-js-client/commit/5fae2378b82e977be755b39377485d736774d902))
+
+
+
+
+
+# [0.30.0](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-tag@0.29.4...@amplitude/experiment-tag@0.30.0) (2026-12-02)
+
+
+### Features
+
+* allow separate deployment key param ([#386](https://github.com/amplitude/experiment-js-client/issues/386)) ([3fcfd83](https://github.com/amplitude/experiment-js-client/commit/3fcfd830c05a5dd9c30662db7cc093f7e8afe77d))
+
+
+
+
+
+## [0.29.4](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-tag@0.29.3...@amplitude/experiment-tag@0.29.4) (2026-12-01)
+
+**Note:** Version bump only for package @amplitude/experiment-tag
+
+
+
+
+
+## [0.29.3](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-tag@0.29.2...@amplitude/experiment-tag@0.29.3) (2026-10-13)
+
+**Note:** Version bump only for package @amplitude/experiment-tag
+
+
+
+
+
+## [0.29.2](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-tag@0.29.1...@amplitude/experiment-tag@0.29.2) (2026-09-25)
+
+
+### Bug Fixes
+
+* update dom-mutator ([#376](https://github.com/amplitude/experiment-js-client/issues/376)) ([4c7425b](https://github.com/amplitude/experiment-js-client/commit/4c7425b4fd5d9ae1030c77418553d930c01a5225))
+
+
+
+
+
+## [0.29.1](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-tag@0.29.0...@amplitude/experiment-tag@0.29.1) (2026-09-10)
+
+
+### Bug Fixes
+
+* **csp:** Implement patchDOMParser for style CSP workaround ([#338](https://github.com/amplitude/experiment-js-client/issues/338)) ([cb4aa8d](https://github.com/amplitude/experiment-js-client/commit/cb4aa8da06d0336a0487297f8184bf6fe0b53178))
+* swap out CookieStorage with plain sync cookie methods ([#370](https://github.com/amplitude/experiment-js-client/issues/370)) ([b0306f7](https://github.com/amplitude/experiment-js-client/commit/b0306f722ba1773db4315c5f5d3d57a687a194b8))
+* update dom-mutator ([#373](https://github.com/amplitude/experiment-js-client/issues/373)) ([a5527be](https://github.com/amplitude/experiment-js-client/commit/a5527be4b1bcb8b7eb8bfec2cb697dfc447a8586))
+
+
+
+
+
+# [0.29.0](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-tag@0.28.1...@amplitude/experiment-tag@0.29.0) (2026-08-24)
+
+
+### Features
+
+* **experiment-tag:** run web experiment client under pending consent ([#361](https://github.com/amplitude/experiment-js-client/issues/361)) ([8595ab2](https://github.com/amplitude/experiment-js-client/commit/8595ab23b1d8b77b16003ba6da6af9dd78600fde))
+
+
+
+
+
+## [0.28.1](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-tag@0.28.0...@amplitude/experiment-tag@0.28.1) (2026-08-19)
+
+
+### Bug Fixes
+
+* **experiment-tag:** keep SPA soft-nav redirects and stop strip loops [WEB-228] ([#368](https://github.com/amplitude/experiment-js-client/issues/368)) ([36a61ea](https://github.com/amplitude/experiment-js-client/commit/36a61ea4828e139cce5f65f22244cb00e8b306a0))
+* upgrade target to es6 ([#367](https://github.com/amplitude/experiment-js-client/issues/367)) ([cd04e86](https://github.com/amplitude/experiment-js-client/commit/cd04e86d4d3678be16c990132164d34a3cd89d53))
+
+
+
+
+
+# [0.28.0](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-tag@0.27.0...@amplitude/experiment-tag@0.28.0) (2026-08-11)
+
+
+### Bug Fixes
+
+* **experiment-tag:** fall back when adoptedStyleSheets is missing [WEB-221] ([#362](https://github.com/amplitude/experiment-js-client/issues/362)) ([0e56084](https://github.com/amplitude/experiment-js-client/commit/0e560842bac483c478cf79dea907b8f86e19fd6e))
+
+
+### Features
+
+* **experiment-tag:** buffer impressions until consent is granted ([#359](https://github.com/amplitude/experiment-js-client/issues/359)) ([90c39bf](https://github.com/amplitude/experiment-js-client/commit/90c39bf34cefe5c65bd9b2edd6d95848422ee0a7)), closes [#357](https://github.com/amplitude/experiment-js-client/issues/357) [#357](https://github.com/amplitude/experiment-js-client/issues/357)
+* **experiment-tag:** clear persisted data when consent is denied ([#357](https://github.com/amplitude/experiment-js-client/issues/357)) ([b3176df](https://github.com/amplitude/experiment-js-client/commit/b3176df82bdf49492c42ef19b112d09b60f84f8e))
+* **experiment-tag:** hold storage in memory while consent is pending ([#358](https://github.com/amplitude/experiment-js-client/issues/358)) ([0cd9564](https://github.com/amplitude/experiment-js-client/commit/0cd95644b1022fbb3f3c02f3ab4f52ce3ccaa9f6)), closes [#357](https://github.com/amplitude/experiment-js-client/issues/357) [#357](https://github.com/amplitude/experiment-js-client/issues/357)
+
+
+
+
+
+# [0.27.0](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-tag@0.26.0...@amplitude/experiment-tag@0.27.0) (2026-07-29)
+
+
+### Bug Fixes
+
+* **spa-router:** allow interceptor to navigate to external URLs ([#353](https://github.com/amplitude/experiment-js-client/issues/353)) ([348d61d](https://github.com/amplitude/experiment-js-client/commit/348d61d450cd7e31de6ee93ca9e406a76403ad61))
+* **spa-router:** handle intercepting same page SPA links ([#340](https://github.com/amplitude/experiment-js-client/issues/340)) ([0bf4012](https://github.com/amplitude/experiment-js-client/commit/0bf4012dfc144997ac0dd1ae42470bfe0d467484))
+
+
+### Features
+
+* **experiment-tag:** fix early returns in previewvariants ([#354](https://github.com/amplitude/experiment-js-client/issues/354)) ([015696d](https://github.com/amplitude/experiment-js-client/commit/015696df1c5003e578942c8b33e5a5fe66aab274))
+* **experiment-tag:** gate script on cookie consent (v0) ([#352](https://github.com/amplitude/experiment-js-client/issues/352)) ([f60631e](https://github.com/amplitude/experiment-js-client/commit/f60631e7b62a25353c375bcb3935febadd85256b))
+* **experiment-tag:** surface dependency/holdout/mutex info in debug state (WEB-108) ([#343](https://github.com/amplitude/experiment-js-client/issues/343)) ([bd11c5e](https://github.com/amplitude/experiment-js-client/commit/bd11c5e269690db568ef60d4810d8f5702cf1893))
+
+
+
+
+
+# [0.26.0](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-tag@0.25.1...@amplitude/experiment-tag@0.26.0) (2026-07-06)
+
+
+### Bug Fixes
+
+* **experiment-tag:** keep anti-flicker overlay up during redirect navigation ([#337](https://github.com/amplitude/experiment-js-client/issues/337)) ([1839a35](https://github.com/amplitude/experiment-js-client/commit/1839a358175d23e87fed61fc06e663dc4ad4a5b2))
+
+
+### Features
+
+* **experiment-tag:** add RTBT relay protocol/RelayClient and consolidate cross-subdomain identity cookie ([#333](https://github.com/amplitude/experiment-js-client/issues/333)) ([f639553](https://github.com/amplitude/experiment-js-client/commit/f6395539a17ac144d89d411590fb66e97a822bd8))
+* **experiment-tag:** dedup RTBT relay events on a client-minted uuid [WEB-149] ([#342](https://github.com/amplitude/experiment-js-client/issues/342)) ([4a1246a](https://github.com/amplitude/experiment-js-client/commit/4a1246a2ed3442cd8a532af8d78f4b48c61b3083))
+* **experiment-tag:** Dual-write RTBT events to relay ([#334](https://github.com/amplitude/experiment-js-client/issues/334)) ([0d1bce0](https://github.com/amplitude/experiment-js-client/commit/0d1bce03525f16d7630cc705f2b99b5ef03f80bd))
+* **experiment-tag:** share RTBT session across subdomains with rolling timeout ([#336](https://github.com/amplitude/experiment-js-client/issues/336)) ([7a72a99](https://github.com/amplitude/experiment-js-client/commit/7a72a995d1f760e0aeba1eec2796a27efb1cc20c))
+* **experiment-tag:** Wire relay iframe on start ([#335](https://github.com/amplitude/experiment-js-client/issues/335)) ([43c3926](https://github.com/amplitude/experiment-js-client/commit/43c39264220cb82154e2519bdffa06163b240133))
+
+
+
+
+
+## [0.25.1](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-tag@0.25.0...@amplitude/experiment-tag@0.25.1) (2026-06-29)
+
+
+### Bug Fixes
+
+* harden safeGlobal consumers and SSR location access ([#311](https://github.com/amplitude/experiment-js-client/issues/311)) ([1f55cc1](https://github.com/amplitude/experiment-js-client/commit/1f55cc12c2e0dd0f3f5405857cd19859af99c634)), closes [#253](https://github.com/amplitude/experiment-js-client/issues/253) [#256](https://github.com/amplitude/experiment-js-client/issues/256)
+
+
+
+
+
+# [0.25.0](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-tag@0.24.0...@amplitude/experiment-tag@0.25.0) (2026-06-26)
+
+
+### Features
+
+* **experiment-tag:** add cross-subdomain web_exp_id_v2 and first_seen cookies ([#332](https://github.com/amplitude/experiment-js-client/issues/332)) ([f9ee4e3](https://github.com/amplitude/experiment-js-client/commit/f9ee4e3b619956c5a622c0fa7010a3f532e8483c))
+* support cross-subdomain redirect impression tracking ([#238](https://github.com/amplitude/experiment-js-client/issues/238)) ([e4260a3](https://github.com/amplitude/experiment-js-client/commit/e4260a356cae6fa0001879ee03156718dbe5bfc4))
+
+
+
+
+
+# [0.24.0](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-tag@0.23.4...@amplitude/experiment-tag@0.24.0) (2026-06-04)
+
+
+### Bug Fixes
+
+* **experiment-tag:** share whenBodyReady helper across overlay loaders ([#327](https://github.com/amplitude/experiment-js-client/issues/327)) ([7498c3d](https://github.com/amplitude/experiment-js-client/commit/7498c3d4c5a061066b77d072437d5f2a56787408)), closes [#326](https://github.com/amplitude/experiment-js-client/issues/326) [#299](https://github.com/amplitude/experiment-js-client/issues/299) [#326](https://github.com/amplitude/experiment-js-client/issues/326)
+* **mutations:** update dom-mutator version [WEB-72] ([#330](https://github.com/amplitude/experiment-js-client/issues/330)) ([47ebf36](https://github.com/amplitude/experiment-js-client/commit/47ebf368631004333181c9f0b8ecf928f2f4fb9f)), closes [#28](https://github.com/amplitude/experiment-js-client/issues/28)
+* removeAntiFlickerCss should remove amp-exp-css element ([#331](https://github.com/amplitude/experiment-js-client/issues/331)) ([58f98e7](https://github.com/amplitude/experiment-js-client/commit/58f98e7b4e2196ec28e048eb9b5f8f998f628ea8))
+
+
+### Features
+
+* support Mutex and Holdout groups for web experiment ([#324](https://github.com/amplitude/experiment-js-client/issues/324)) ([95bd81a](https://github.com/amplitude/experiment-js-client/commit/95bd81ab3d09c8f7da357d6d985363bef8775059))
+
+
+
+
+
+## [0.23.4](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-tag@0.23.3...@amplitude/experiment-tag@0.23.4) (2026-05-22)
+
+
+### Bug Fixes
+
+* **experiment-tag:** wait for document.body before loading overlay script ([#326](https://github.com/amplitude/experiment-js-client/issues/326)) ([5e5da81](https://github.com/amplitude/experiment-js-client/commit/5e5da819dccd9677a832e0ea158a63da5c5b6fa1)), closes [#299](https://github.com/amplitude/experiment-js-client/issues/299)
+
+
+
+
+
+## [0.23.3](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-tag@0.23.2...@amplitude/experiment-tag@0.23.3) (2026-05-14)
+
+
+### Bug Fixes
+
+* track preview variant impressions only if page object matches ([#322](https://github.com/amplitude/experiment-js-client/issues/322)) ([54abedf](https://github.com/amplitude/experiment-js-client/commit/54abedf08d373567cdb64e284da51996af88335f))
+
+
+
+
+
+## [0.23.2](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-tag@0.23.1...@amplitude/experiment-tag@0.23.2) (2026-05-13)
+
+
+### Bug Fixes
+
+* **experiment-tag:** CSP-safe widget CSS injection [WEB-6] ([#313](https://github.com/amplitude/experiment-js-client/issues/313)) ([e3fba3f](https://github.com/amplitude/experiment-js-client/commit/e3fba3f450f935ba89d546dc9bcd9f736e661230))
+* **experiment-tag:** extend CSP-safe style injection to non-widget paths [WEB-7] ([#317](https://github.com/amplitude/experiment-js-client/issues/317)) ([910826b](https://github.com/amplitude/experiment-js-client/commit/910826b20dc3b458e4a29ab297570d128469d966))
+* **experiment-tag:** polish opener-severed modal copy and close affordance ([#316](https://github.com/amplitude/experiment-js-client/issues/316)) ([6046d6d](https://github.com/amplitude/experiment-js-client/commit/6046d6dc2ef82c28417bbcc179ceb6c251a25a3e))
+* **experiment-tag:** show modal when window.opener is severed in visual editor ([#310](https://github.com/amplitude/experiment-js-client/issues/310)) ([4a63560](https://github.com/amplitude/experiment-js-client/commit/4a63560dbc68cfc32f2fc82b569cdc6a7c3c0dbb))
+* **mutations:** update dom-mutator version ([#315](https://github.com/amplitude/experiment-js-client/issues/315)) ([fcf445a](https://github.com/amplitude/experiment-js-client/commit/fcf445a901d642b2d498ed4a6623cac6f31743ee))
+
+
+
+
+
+## [0.23.1](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-tag@0.23.0...@amplitude/experiment-tag@0.23.1) (2026-05-06)
+
+
+### Bug Fixes
+
+* specify DEVICE_IFRAME_ID for iframe check ([#314](https://github.com/amplitude/experiment-js-client/issues/314)) ([28bce1d](https://github.com/amplitude/experiment-js-client/commit/28bce1d6088846c31489836aa62a9c97c1ab8557))
+
+
+
+
+
+# [0.23.0](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-tag@0.22.0...@amplitude/experiment-tag@0.23.0) (2026-05-05)
+
+
+### Features
+
+* behavioral targeting for web experiment client ([#265](https://github.com/amplitude/experiment-js-client/issues/265)) ([a4c2e48](https://github.com/amplitude/experiment-js-client/commit/a4c2e48739ff26823ddd68bc84ccbd00462e7bd7))
+
+
+
+
+
+# [0.22.0](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-tag@0.21.1...@amplitude/experiment-tag@0.22.0) (2026-05-05)
+
+
+### Features
+
+* **spa-router:** intercept clicks on SPA routed links ([#312](https://github.com/amplitude/experiment-js-client/issues/312)) ([6606f4a](https://github.com/amplitude/experiment-js-client/commit/6606f4a953d6e4d7d3c8ddf8768808d6ba3345c0))
+
+
+
+
+
+## [0.21.1](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-tag@0.21.0...@amplitude/experiment-tag@0.21.1) (2026-04-28)
+
+
+### Bug Fixes
+
+* export EvaluationOperator as const, use it for behavioral targeting op type ([#309](https://github.com/amplitude/experiment-js-client/issues/309)) ([8c1464a](https://github.com/amplitude/experiment-js-client/commit/8c1464af1f32653d53629ae2da22c2f0b69f708f))
+* shorten behavioral targeting storage key ([#306](https://github.com/amplitude/experiment-js-client/issues/306)) ([7e2da31](https://github.com/amplitude/experiment-js-client/commit/7e2da3171e382301d2e0bf424f9c41fb5b59fa98))
+
+
+
+
+
+# [0.21.0](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-tag@0.20.0...@amplitude/experiment-tag@0.21.0) (2026-04-13)
+
+
+### Features
+
+* use initConfigs for web experiment initialization ([#305](https://github.com/amplitude/experiment-js-client/issues/305)) ([4bf12c6](https://github.com/amplitude/experiment-js-client/commit/4bf12c64eacfd40ae7934ba84493e7031ac2de97))
+
+
+
+
+
+# [0.20.0](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-tag@0.19.1...@amplitude/experiment-tag@0.20.0) (2026-04-10)
+
+
+### Bug Fixes
+
+* Behavioral Targeting schema update ([#300](https://github.com/amplitude/experiment-js-client/issues/300)) ([e271736](https://github.com/amplitude/experiment-js-client/commit/e271736caba63568e054275675ac85aae08c181b))
+* **experiment-tag:** load overlay after shell is built in mobile mode ([#304](https://github.com/amplitude/experiment-js-client/issues/304)) ([dc818b6](https://github.com/amplitude/experiment-js-client/commit/dc818b60f0109a980e0ea34da57aa42871d197e9))
+
+
+### Features
+
+* add per-segment evaluation traces to debug API ([#294](https://github.com/amplitude/experiment-js-client/issues/294)) ([51fcb09](https://github.com/amplitude/experiment-js-client/commit/51fcb09e5569b9065d8a6969f1c61935c3992c48))
+
+
+
+
+
 ## [0.19.1](https://github.com/amplitude/experiment-js-client/compare/@amplitude/experiment-tag@0.19.0...@amplitude/experiment-tag@0.19.1) (2026-04-02)
 
 
