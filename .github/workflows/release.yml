@@ -28,6 +28,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   release:
+    environment: npm-release
     name: Release
     needs: [authorize]
     runs-on: ubuntu-latest
