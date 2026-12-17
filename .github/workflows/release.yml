@@ -19,7 +19,39 @@ jobs:
   authorize:
     name: Authorize
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
     steps:
+      # Check before scheduling the release job. GitHub can otherwise create
+      # a missing environment without any protection rules.
+      - name: Verify release protections
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main || "$GITHUB_REF_PROTECTED" != true ]]; then
+            echo 'Release requires a protected main branch.' >&2
+            exit 1
+          fi
+
+          endpoint="repos/$GITHUB_REPOSITORY/environments/release"
+          gh api "$endpoint" | jq -se '
+            length == 1 and .[0].deployment_branch_policy.custom_branch_policies == true and
+            any(.[0].protection_rules[];
+              .type == "required_reviewers" and .prevent_self_review == true and
+              (.reviewers | type == "array" and length > 0))
+          ' >/dev/null || {
+            echo 'The release environment must require independent approval and selected branches.' >&2
+            exit 1
+          }
+          gh api "$endpoint/deployment-branch-policies" | jq -se '
+            length == 1 and .[0].total_count == 1 and
+            (.[0].branch_policies | length == 1 and .[0].name == "main" and .[0].type == "branch")
+          ' >/dev/null || {
+            echo 'Only the main branch may deploy to the release environment.' >&2
+            exit 1
+          }
       - name: ${{ github.actor }} permission check
         uses: 'lannonbr/repo-permission-check-action@2bb8c89ba8bf115c4bfab344d6a6f442b24c9a1f' # 2.0.2
         with:
@@ -31,6 +63,7 @@ jobs:
     name: Release
     needs: [authorize]
     runs-on: ubuntu-latest
+    environment: release
     permissions:
       contents: write
       id-token: write
@@ -42,12 +75,14 @@ jobs:
       - name: Fetch
         run: git fetch --prune --unshallow --tags
 
-      # Recovery: move to the tagged release commit so `lerna publish from-git` sees its tags
+      # Validate the source before running any code from the recovery commit.
       - name: Checkout tagged release commit
         if: ${{ github.event.inputs.publishRef != '' }}
         env:
           PUBLISH_REF: ${{ github.event.inputs.publishRef }}
-        run: git checkout "$PUBLISH_REF"
+        run: |
+          bash scripts/validate-release-ref.sh "$PUBLISH_REF"
+          git checkout --detach "$PUBLISH_REF"
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
