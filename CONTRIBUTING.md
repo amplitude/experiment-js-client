@@ -2,6 +2,9 @@
 
 ### Setup
 
+Use Yarn Classic with Node 22.12+ on the 22.x line or Node 24 LTS for this
+workspace. The published packages keep their existing runtime requirements.
+
 Run `yarn install` once. This installs dependencies and configures git hooks
 automatically (via husky).
 
@@ -39,6 +42,14 @@ yarn check:bundle-size
 
 If a size increase is intentional, bump the limit in `.size-limit.js` in the
 same PR.
+
+#### Archive tooling
+
+Run `yarn test:tar` after changing Lerna, pacote, node-gyp or tar. The scoped
+Yarn resolutions route these tools through `tools/tar-compat` because they use
+Node streams and tar 8 uses web streams and promises. Remove each resolution
+when that consumer supports tar 8 directly. Keep the adapter's prerelease
+version distinct from the upstream tar version so Yarn Classic installs both.
 
 #### Editor setup (recommended)
 

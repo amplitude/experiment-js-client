@@ -47,7 +47,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'yarn'
 
       - name: Set up SSH for deploy key
@@ -91,7 +91,7 @@ jobs:
           if [[ "$INCLUDE_TAG" == "true" ]]; then
             PACKAGES="tag"
           fi
-          
+
           if [[ "$INCLUDE_SEGMENT_PLUGIN" == "true" ]]; then
             if [[ -n "$PACKAGES" ]]; then
               PACKAGES="$PACKAGES,segment-plugin"
@@ -107,12 +107,12 @@ jobs:
               PACKAGES="chrome-extension"
             fi
           fi
-          
+
           if [[ -z "$PACKAGES" ]]; then
             echo "No packages selected for upload"
             exit 1
           fi
-          
+
           echo "packages=$PACKAGES" >> "$GITHUB_OUTPUT"
 
       - name: Configure AWS Credentials
