@@ -1,0 +1,9 @@
+{
+  "name": "tar-compat",
+  "version": "8.1.9-compat.1",
+  "private": true,
+  "main": "index.cjs",
+  "dependencies": {
+    "tar": "8.1.9"
+  }
+}

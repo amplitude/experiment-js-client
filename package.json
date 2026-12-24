@@ -1,5 +1,8 @@
 {
   "private": true,
+  "engines": {
+    "node": "^22.12.0 || >=24.0.0"
+  },
   "workspaces": [
     "packages/*"
   ],
@@ -11,6 +14,7 @@
     "check:bundle-size": "size-limit",
     "typecheck": "lerna exec \"tsc -p tsconfig.json --noEmit\"",
     "prepare": "husky",
+    "test:tar": "node --test tools/check-tar.cjs",
     "test": "lerna run test --stream"
   },
   "devDependencies": {
@@ -54,7 +58,9 @@
     "typescript": "^5.0.4"
   },
   "resolutions": {
-    "tar": "7.5.24",
+    "**/lerna/tar": "file:tools/tar-compat",
+    "**/pacote/tar": "file:tools/tar-compat",
+    "**/node-gyp/tar": "file:tools/tar-compat",
     "@testing-library/dom": "7.26.0",
     "axios": "^1.22.0",
     "**/lerna/js-yaml": "^4.3.3",
