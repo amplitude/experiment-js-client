@@ -43,6 +43,7 @@
     "websocket-driver": "0.8.3",
     "body-parser": "^1.20.9",
     "path-to-regexp": "^0.1.13",
-    "**/recursive-readdir/minimatch": "^3.1.4"
+    "**/recursive-readdir/minimatch": "^3.1.4",
+    "**/express/qs": "~6.16.1"
   }
 }
