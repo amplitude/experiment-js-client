@@ -61,7 +61,10 @@
     "**/@lerna/create/js-yaml": "^4.3.3",
     "follow-redirects": "^1.16.3",
     "smol-toml": "^1.9.0",
-    "**/nx/brace-expansion": "^5.0.12"
+    "**/nx/brace-expansion": "^5.0.12",
+    "**/@commitlint/is-ignored/semver": "^7.8.6",
+    "**/lerna/semver": "^7.8.6",
+    "**/nx/semver": "^7.8.6"
   },
   "lint-staged": {
     "*.{js,ts,tsx}": [
